@@ -1,207 +1,76 @@
-import { useEffect, useRef, useState } from 'react'
-import { Flag, RotateCcw, Trophy } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  createInitialGameState,
-  renderMoonKart,
-  stepGame,
-  useKartItem,
-  type GameState,
-  type KartInput,
-  type RaceHud,
-} from '@/components/apps/moon-kart-engine'
-
-const BEST_TIME_KEY = 'ub-moon-kart-best-ms'
-
-function formatTime(ms: number) {
-  const totalSec = ms / 1000
-  const mins = Math.floor(totalSec / 60)
-  const secs = Math.floor(totalSec % 60)
-  const tenths = Math.floor((ms % 1000) / 100)
-  return `${mins}:${String(secs).padStart(2, '0')}.${tenths}`
-}
-
-function ordinal(n: number) {
-  if (n === 1) return '1st'
-  if (n === 2) return '2nd'
-  if (n === 3) return '3rd'
-  return `${n}th`
-}
+import { useRef, useState } from 'react'
+import { ExternalLink, Maximize2, RotateCcw } from 'lucide-react'
 
 export function MoonKartApp() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const stateRef = useRef<GameState>(createInitialGameState())
-  const inputRef = useRef<KartInput>({ up: false, down: false, left: false, right: false })
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const [started, setStarted] = useState(false)
-  const [bestMs, setBestMs] = useState<number | null>(() => {
-    const raw = localStorage.getItem(BEST_TIME_KEY)
-    return raw ? Number(raw) : null
-  })
-  const [hud, setHud] = useState<RaceHud>({
-    speedKmh: 0,
-    lap: 1,
-    totalLaps: 3,
-    position: 4,
-    coins: 0,
-    item: null,
-    elapsedMs: 0,
-    finished: false,
-    boostActive: false,
-    notice: '',
-  })
-
-  function restartRace() {
-    stateRef.current = createInitialGameState()
-    setStarted(true)
+  function focusGame() {
+    iframeRef.current?.contentWindow?.focus()
   }
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') inputRef.current.up = true
-      if (event.key === 'ArrowDown' || event.key === 's' || event.key === 'S') inputRef.current.down = true
-      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') inputRef.current.left = true
-      if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') inputRef.current.right = true
-      if (event.code === 'Space') {
-        event.preventDefault()
-        useKartItem(stateRef.current)
-      }
+  function handleFullscreen() {
+    const el = iframeRef.current
+    if (!el) return
+    if (document.fullscreenElement) {
+      void document.exitFullscreen()
+    } else {
+      void el.requestFullscreen?.()
     }
-
-    function onKeyUp(event: KeyboardEvent) {
-      if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') inputRef.current.up = false
-      if (event.key === 'ArrowDown' || event.key === 's' || event.key === 'S') inputRef.current.down = false
-      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') inputRef.current.left = false
-      if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') inputRef.current.right = false
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
-    }
-  }, [])
-
-  useEffect(() => {
-    let rafId = 0
-    let lastTime = performance.now()
-    let hudTick = 0
-
-    function frame(now: number) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000)
-      lastTime = now
-
-      const canvas = canvasRef.current
-      const ctx = canvas?.getContext('2d')
-      if (canvas && ctx) {
-        if (started) {
-          const nextHud = stepGame(stateRef.current, inputRef.current, dt)
-          if (nextHud.finished) {
-            setBestMs((prev) => {
-              if (prev === null || nextHud.elapsedMs < prev) {
-                localStorage.setItem(BEST_TIME_KEY, String(Math.round(nextHud.elapsedMs)))
-                return Math.round(nextHud.elapsedMs)
-              }
-              return prev
-            })
-          }
-          hudTick += dt
-          if (hudTick >= 0.08 || nextHud.finished) {
-            hudTick = 0
-            setHud(nextHud)
-          }
-        }
-        renderMoonKart(ctx, stateRef.current, canvas.width, canvas.height)
-      }
-      rafId = requestAnimationFrame(frame)
-    }
-
-    rafId = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(rafId)
-  }, [started])
+    focusGame()
+  }
 
   return (
-    <div className="relative flex h-full w-full flex-col bg-[#0f172a] text-white select-none">
-      {/* Top Race HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/50 px-4 py-2 font-mono text-xs">
-        <div className="flex items-center gap-4">
-          <span className="font-bold text-amber-300">{ordinal(hud.position)} / 4</span>
-          <span>
-            LAP {hud.lap}/{hud.totalLaps}
+    <div className="flex h-full w-full flex-col bg-[#0b0f19] text-white select-none">
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#141824] px-3 py-1.5 text-[11px] text-white/80">
+        <div className="flex items-center gap-2">
+          <img src="/themes/Yaru/apps/moon-kart.svg" alt="Kart Royale" className="size-4" />
+          <span className="font-semibold text-white">Kart Royale</span>
+          <span className="hidden sm:inline text-white/50">
+            · Click viewport for keyboard controls
           </span>
-          <span className="text-sky-300">{hud.speedKmh} km/h</span>
-          <span className="text-yellow-300">Coins: {hud.coins}</span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="rounded border border-white/20 bg-white/10 px-2 py-0.5 text-[11px]">
-            Item: {hud.item ? hud.item.toUpperCase() : 'NONE'}
-          </span>
-          <span>{formatTime(hud.elapsedMs)}</span>
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={restartRace}
-            className="rounded p-1 hover:bg-white/15 cursor-pointer"
-            title="Restart Race"
+            onClick={() => setReloadKey((k) => k + 1)}
+            title="Restart Game"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-white/10 cursor-pointer"
           >
             <RotateCcw className="size-3.5" />
+            <span className="hidden sm:inline">Restart</span>
           </button>
+          <button
+            type="button"
+            onClick={handleFullscreen}
+            title="Fullscreen"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-white/10 cursor-pointer"
+          >
+            <Maximize2 className="size-3.5" />
+            <span className="hidden sm:inline">Fullscreen</span>
+          </button>
+          <a
+            href="https://github.com/ryancampbell/kart-royale"
+            target="_blank"
+            rel="noreferrer"
+            title="Kart Royale on GitHub"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 text-white/60 hover:bg-white/10 hover:text-white"
+          >
+            <ExternalLink className="size-3.5" />
+          </a>
         </div>
       </div>
 
-      {/* Canvas viewport */}
-      <div className="relative flex-1 overflow-hidden">
-        <canvas ref={canvasRef} width={760} height={420} className="h-full w-full object-cover" />
-
-        {hud.notice && started && !hud.finished ? (
-          <div className="pointer-events-none absolute top-6 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-4 py-1 text-sm font-bold tracking-wider text-amber-300 backdrop-blur">
-            {hud.notice}
-          </div>
-        ) : null}
-
-        {!started ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/65 p-6 text-center backdrop-blur-sm">
-            <img src="/themes/Yaru/apps/moon-kart.svg" alt="Moon Kart" className="size-16" />
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white">MOON KART</h1>
-            <p className="mt-1 max-w-sm text-xs text-white/75">
-              Race 3 laps against Tux, Octocat, and Ferris. Hit rainbow ? boxes for Turbo Mushrooms,
-              Green Shells, and Bananas.
-            </p>
-            <div className="mt-4 rounded-lg border border-white/15 bg-black/40 px-4 py-2 font-mono text-[11px] text-white/80">
-              W/A/S/D or Arrows to Drive · Space to Use Item
-            </div>
-            {bestMs ? (
-              <p className="mt-2 inline-flex items-center gap-1 text-xs text-amber-300">
-                <Trophy className="size-3.5" /> Best Time: {formatTime(bestMs)}
-              </p>
-            ) : null}
-            <Button onClick={restartRace} className="mt-5 gap-2">
-              <Flag className="size-4" />
-              Start Race
-            </Button>
-          </div>
-        ) : null}
-
-        {hud.finished ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 p-6 text-center backdrop-blur-sm">
-            <Trophy className="size-12 text-amber-400" />
-            <h2 className="mt-2 text-2xl font-bold">Finished {ordinal(hud.position)}!</h2>
-            <p className="mt-1 font-mono text-sm text-white/85">
-              Time: {formatTime(hud.elapsedMs)} · Coins: {hud.coins}
-            </p>
-            {bestMs ? (
-              <p className="mt-1 font-mono text-xs text-amber-300">
-                Best Time: {formatTime(bestMs)}
-              </p>
-            ) : null}
-            <Button onClick={restartRace} className="mt-5 gap-2">
-              <RotateCcw className="size-4" />
-              Race Again
-            </Button>
-          </div>
-        ) : null}
-      </div>
+      <iframe
+        key={reloadKey}
+        ref={iframeRef}
+        src="/games/kart-royale/index.html"
+        title="Kart Royale"
+        onLoad={focusGame}
+        allow="autoplay; fullscreen; gamepad"
+        className="flex-1 w-full border-0 bg-black"
+      />
     </div>
   )
 }

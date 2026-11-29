@@ -95,7 +95,7 @@ export const APPS: AppDefinition[] = [
   },
   {
     id: 'moon-kart',
-    title: 'Moon Kart',
+    title: 'Kart Royale',
     icon: '/themes/Yaru/apps/moon-kart.svg',
     favourite: true,
     desktopShortcut: true,
