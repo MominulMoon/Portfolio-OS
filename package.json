@@ -1,0 +1,16 @@
+{
+  "name": "ubuntu-desktop-portfolio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @portfolio/web dev",
+    "dev:api": "pnpm --filter @portfolio/api dev",
+    "build": "pnpm --filter @portfolio/api build && pnpm --filter @portfolio/web build",
+    "typecheck": "pnpm --filter \"./apps/*\" typecheck",
+    "db:generate": "pnpm --filter @portfolio/api db:generate",
+    "db:migrate": "pnpm --filter @portfolio/api db:migrate",
+    "db:push": "pnpm --filter @portfolio/api db:push",
+    "db:studio": "pnpm --filter @portfolio/api db:studio"
+  }
+}

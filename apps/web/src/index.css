@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Ubuntu", system-ui, sans-serif;
+  --font-mono: "Ubuntu Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Ubuntu Yaru palette tokens */
+  --color-ub-grey: #111111;
+  --color-ub-cool-grey: #333333;
+  --color-ub-warm-grey: #aea79f;
+  --color-ub-orange: #e95420;
+  --color-ub-aubergine-light: #77216f;
+  --color-ub-aubergine-mid: #5e2750;
+  --color-ub-aubergine-dark: #2c001e;
+  --color-ub-window-title: #201f1f;
+  --color-ub-gedit-dark: #021b33;
+  --color-ub-gedit-light: #003b70;
+  --color-ub-gedit-darker: #010d1a;
+
+  /* shadcn/ui semantic tokens */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: #1d1d1d;
+  --foreground: #f6f6f5;
+  --card: #242424;
+  --card-foreground: #f6f6f5;
+  --popover: #242424;
+  --popover-foreground: #f6f6f5;
+  --primary: #e95420;
+  --primary-foreground: #ffffff;
+  --secondary: #333333;
+  --secondary-foreground: #f6f6f5;
+  --muted: #2c2c2c;
+  --muted-foreground: #aea79f;
+  --accent: #3d3d3d;
+  --accent-foreground: #f6f6f5;
+  --destructive: #c7162b;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #e95420;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+.window-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.window-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.window-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(211, 215, 207, 0.45);
+  border-radius: 5px;
+}
+
+.window-shadow {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+}

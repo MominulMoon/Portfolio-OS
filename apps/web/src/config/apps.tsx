@@ -1,0 +1,104 @@
+import type { ComponentType } from 'react'
+import { AboutApp } from '@/components/apps/AboutApp'
+import { CalcApp } from '@/components/apps/CalcApp'
+import { ChromeApp } from '@/components/apps/ChromeApp'
+import { ContactApp } from '@/components/apps/ContactApp'
+import { SettingsApp } from '@/components/apps/SettingsApp'
+import { SpotifyApp } from '@/components/apps/SpotifyApp'
+import { TerminalApp } from '@/components/apps/TerminalApp'
+import { TrashApp } from '@/components/apps/TrashApp'
+import { VsCodeApp } from '@/components/apps/VsCodeApp'
+import { PROFILE } from '@/config/profile'
+
+export interface AppDefinition {
+  id: string
+  title: string
+  icon: string
+  favourite: boolean
+  desktopShortcut: boolean
+  externalUrl?: string
+  component?: ComponentType
+}
+
+export const APPS: AppDefinition[] = [
+  {
+    id: 'chrome',
+    title: 'Google Chrome',
+    icon: '/themes/Yaru/apps/chrome.png',
+    favourite: true,
+    desktopShortcut: true,
+    component: ChromeApp,
+  },
+  {
+    id: 'calc',
+    title: 'Calc',
+    icon: '/themes/Yaru/apps/calc.png',
+    favourite: true,
+    desktopShortcut: false,
+    component: CalcApp,
+  },
+  {
+    id: 'about',
+    title: `About ${PROFILE.firstName}`,
+    icon: '/themes/Yaru/system/user-home.png',
+    favourite: true,
+    desktopShortcut: true,
+    component: AboutApp,
+  },
+  {
+    id: 'vscode',
+    title: 'Visual Studio Code',
+    icon: '/themes/Yaru/apps/vscode.png',
+    favourite: true,
+    desktopShortcut: false,
+    component: VsCodeApp,
+  },
+  {
+    id: 'terminal',
+    title: 'Terminal',
+    icon: '/themes/Yaru/apps/bash.png',
+    favourite: true,
+    desktopShortcut: false,
+    component: TerminalApp,
+  },
+  {
+    id: 'spotify',
+    title: 'Spotify',
+    icon: '/themes/Yaru/apps/spotify.png',
+    favourite: true,
+    desktopShortcut: false,
+    component: SpotifyApp,
+  },
+  {
+    id: 'settings',
+    title: 'Settings',
+    icon: '/themes/Yaru/apps/gnome-control-center.png',
+    favourite: true,
+    desktopShortcut: false,
+    component: SettingsApp,
+  },
+  {
+    id: 'trash',
+    title: 'Trash',
+    icon: '/themes/Yaru/system/user-trash-full.png',
+    favourite: false,
+    desktopShortcut: true,
+    component: TrashApp,
+  },
+  {
+    id: 'contact',
+    title: 'Contact Me',
+    icon: '/themes/Yaru/apps/gedit.png',
+    favourite: false,
+    desktopShortcut: true,
+    component: ContactApp,
+  },
+  {
+    id: 'github',
+    title: 'GitHub',
+    icon: '/themes/Yaru/apps/github.png',
+    favourite: false,
+    desktopShortcut: true,
+    externalUrl: PROFILE.githubUrl,
+  },
+]

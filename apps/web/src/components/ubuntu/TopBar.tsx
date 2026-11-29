@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useDesktop } from '@/state/desktop-store'
+
+export function TopBar() {
+  const { brightness, setBrightness, volume, setVolume, openApp, shutDown, setAllAppsOpen, allAppsOpen } =
+    useDesktop()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [clock, setClock] = useState(() => formatClock(new Date()))
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(formatClock(new Date())), 15_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick)
+    return () => document.removeEventListener('mousedown', handleOutsideClick)
+  }, [])
+
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 flex h-7 items-center justify-between bg-ub-grey/95 px-2 text-xs text-foreground shadow-md select-none">
+      <button
+        type="button"
+        onClick={() => setAllAppsOpen(!allAppsOpen)}
+        className="h-full border-b-2 border-transparent px-2.5 font-medium transition hover:border-ub-orange cursor-pointer"
+      >
+        Activities
+      </button>
+
+      <div className="font-medium tracking-wide">{clock}</div>
+
+      <div ref={menuRef} className="relative h-full">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className={`flex h-full items-center gap-2.5 border-b-2 px-2.5 transition cursor-pointer ${
+            menuOpen ? 'border-ub-orange' : 'border-transparent hover:border-white/30'
+          }`}
+        >
+          <img
+            src="/themes/Yaru/status/network-wireless-signal-good-symbolic.svg"
+            alt="WiFi"
+            className="size-3.5"
+          />
+          <img
+            src="/themes/Yaru/status/audio-volume-medium-symbolic.svg"
+            alt="Volume"
+            className="size-3.5"
+          />
+          <img
+            src="/themes/Yaru/status/battery-good-symbolic.svg"
+            alt="Battery"
+            className="size-3.5"
+          />
+          <span className="size-0 border-x-4 border-t-4 border-x-transparent border-t-white/90" />
+        </button>
+
+        {menuOpen ? (
+          <div className="absolute top-8 right-1 w-64 rounded-md border border-white/15 bg-ub-cool-grey/95 p-3 text-xs shadow-2xl backdrop-blur-md">
+            <div className="space-y-3 pb-3 border-b border-white/10">
+              <label className="flex items-center gap-2.5">
+                <img
+                  src="/themes/Yaru/status/audio-headphones-symbolic.svg"
+                  alt="Volume"
+                  className="size-4"
+                />
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={volume}
+                  onChange={(e) => setVolume(Number(e.target.value))}
+                  className="h-1 flex-1 accent-ub-orange cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center gap-2.5">
+                <img
+                  src="/themes/Yaru/status/display-brightness-symbolic.svg"
+                  alt="Brightness"
+                  className="size-4"
+                />
+                <input
+                  type="range"
+                  min={45}
+                  max={100}
+                  value={brightness}
+                  onChange={(e) => setBrightness(Number(e.target.value))}
+                  className="h-1 flex-1 accent-ub-orange cursor-pointer"
+                />
+              </label>
+            </div>
+
+            <div className="mt-2 space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  openApp('settings')
+                }}
+                className="flex w-full items-center gap-2.5 rounded px-2 py-1.5 text-left hover:bg-white/10 cursor-pointer"
+              >
+                <img
+                  src="/themes/Yaru/status/emblem-system-symbolic.svg"
+                  alt="Settings"
+                  className="size-4"
+                />
+                <span>Settings</span>
+              </button>
+
+              <Link
+                to="/lock"
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded px-2 py-1.5 hover:bg-white/10"
+              >
+                <img
+                  src="/themes/Yaru/status/changes-prevent-symbolic.svg"
+                  alt="Lock"
+                  className="size-4"
+                />
+                <span>Lock</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  shutDown()
+                }}
+                className="flex w-full items-center gap-2.5 rounded px-2 py-1.5 text-left text-red-300 hover:bg-white/10 cursor-pointer"
+              >
+                <img
+                  src="/themes/Yaru/status/system-shutdown-symbolic.svg"
+                  alt="Power Off"
+                  className="size-4"
+                />
+                <span>Power Off</span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </header>
+  )
+}
+
+function formatClock(date: Date) {
+  return date.toLocaleString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
