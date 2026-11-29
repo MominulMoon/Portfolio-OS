@@ -4,15 +4,15 @@
   --font-sans: "Ubuntu", system-ui, sans-serif;
   --font-mono: "Ubuntu Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Ubuntu Yaru palette tokens */
-  --color-ub-grey: #111111;
-  --color-ub-cool-grey: #333333;
+  /* Dynamic Ubuntu / OS color tokens */
+  --color-ub-grey: var(--ub-bar);
+  --color-ub-cool-grey: var(--ub-surface);
   --color-ub-warm-grey: #aea79f;
-  --color-ub-orange: #e95420;
+  --color-ub-orange: var(--ub-accent);
   --color-ub-aubergine-light: #77216f;
   --color-ub-aubergine-mid: #5e2750;
-  --color-ub-aubergine-dark: #2c001e;
-  --color-ub-window-title: #201f1f;
+  --color-ub-aubergine-dark: var(--ub-terminal-bg);
+  --color-ub-window-title: var(--ub-titlebar);
   --color-ub-gedit-dark: #021b33;
   --color-ub-gedit-light: #003b70;
   --color-ub-gedit-darker: #010d1a;
@@ -44,6 +44,12 @@
 }
 
 :root {
+  --ub-accent: #e95420;
+  --ub-surface: #333333;
+  --ub-titlebar: #201f1f;
+  --ub-bar: #111111;
+  --ub-terminal-bg: #2c001e;
+
   --radius: 0.5rem;
   --background: #1d1d1d;
   --foreground: #f6f6f5;
