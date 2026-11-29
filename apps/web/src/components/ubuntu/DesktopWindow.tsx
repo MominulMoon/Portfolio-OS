@@ -10,17 +10,32 @@ interface DesktopWindowProps {
   children: ReactNode
 }
 
+type WindowMode = 'normal' | 'maximized' | 'snap-left' | 'snap-right'
+type ResizeAxis = 'e' | 's' | 'se'
+
 export function DesktopWindow({ id, title, zIndex, initialIndex, children }: DesktopWindowProps) {
   const { focusedWindowId, minimizedWindows, focusApp, minimizeApp, closeApp } = useDesktop()
-  const [maximized, setMaximized] = useState(false)
+  const [mode, setMode] = useState<WindowMode>('normal')
+  const [snapPreview, setSnapPreview] = useState<'left' | 'right' | null>(null)
   const [position, setPosition] = useState(() => ({
     x: 110 + (initialIndex % 5) * 32,
     y: 52 + (initialIndex % 5) * 24,
+  }))
+  const [size, setSize] = useState(() => ({
+    width: Math.min(840, window.innerWidth - 48),
+    height: Math.min(540, window.innerHeight - 140),
   }))
 
   const dragOrigin = useRef<{ startX: number; startY: number; winX: number; winY: number } | null>(
     null,
   )
+  const resizeOrigin = useRef<{
+    axis: ResizeAxis
+    startX: number
+    startY: number
+    width: number
+    height: number
+  } | null>(null)
 
   const isMinimized = Boolean(minimizedWindows[id])
   const isFocused = focusedWindowId === id
@@ -28,7 +43,9 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
   function handleDragStart(event: PointerEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest('button')) return
     focusApp(id)
-    if (maximized) return
+    if (mode !== 'normal') {
+      setMode('normal')
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
     dragOrigin.current = {
       startX: event.clientX,
@@ -43,98 +60,164 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
     const nextX = Math.max(8, dragOrigin.current.winX + (event.clientX - dragOrigin.current.startX))
     const nextY = Math.max(30, dragOrigin.current.winY + (event.clientY - dragOrigin.current.startY))
     setPosition({ x: nextX, y: nextY })
+
+    if (event.clientX <= 28) setSnapPreview('left')
+    else if (event.clientX >= window.innerWidth - 28) setSnapPreview('right')
+    else setSnapPreview(null)
   }
 
   function handleDragEnd() {
+    if (snapPreview === 'left') setMode('snap-left')
+    else if (snapPreview === 'right') setMode('snap-right')
+    setSnapPreview(null)
     dragOrigin.current = null
   }
 
-  return (
-    <motion.section
-      onMouseDown={() => focusApp(id)}
-      initial={{ opacity: 0, scale: 0.88, y: 28 }}
-      animate={
-        isMinimized
-          ? { opacity: 0, scale: 0.22, y: 320, pointerEvents: 'none' as const }
-          : { opacity: 1, scale: 1, y: 0, pointerEvents: 'auto' as const }
-      }
-      exit={{ opacity: 0, scale: 0.9, y: 18 }}
-      transition={{ type: 'spring', stiffness: 360, damping: 28, mass: 0.7 }}
-      style={
-        maximized
+  function startResize(axis: ResizeAxis, event: PointerEvent<HTMLDivElement>) {
+    event.stopPropagation()
+    focusApp(id)
+    setMode('normal')
+    event.currentTarget.setPointerCapture(event.pointerId)
+    resizeOrigin.current = {
+      axis,
+      startX: event.clientX,
+      startY: event.clientY,
+      width: size.width,
+      height: size.height,
+    }
+  }
+
+  function moveResize(event: PointerEvent<HTMLDivElement>) {
+    if (!resizeOrigin.current) return
+    const { axis, startX, startY, width, height } = resizeOrigin.current
+    const dx = event.clientX - startX
+    const dy = event.clientY - startY
+    setSize({
+      width: axis === 's' ? width : Math.max(400, Math.min(window.innerWidth - 16, width + dx)),
+      height: axis === 'e' ? height : Math.max(300, Math.min(window.innerHeight - 120, height + dy)),
+    })
+  }
+
+  function endResize() {
+    resizeOrigin.current = null
+  }
+
+  const layoutStyle =
+    mode === 'maximized'
+      ? { zIndex, left: 8, top: 34, width: 'calc(100vw - 16px)', height: 'calc(100vh - 122px)' }
+      : mode === 'snap-left'
+        ? { zIndex, left: 8, top: 34, width: 'calc(50vw - 12px)', height: 'calc(100vh - 122px)' }
+        : mode === 'snap-right'
           ? {
               zIndex,
-              left: 8,
+              left: 'calc(50vw + 4px)',
               top: 34,
-              width: 'calc(100vw - 16px)',
+              width: 'calc(50vw - 12px)',
               height: 'calc(100vh - 122px)',
             }
-          : {
-              zIndex,
-              left: position.x,
-              top: position.y,
-              width: 'min(840px, calc(100vw - 48px))',
-              height: 'min(540px, calc(100vh - 140px))',
-            }
-      }
-      className={`fixed flex flex-col overflow-hidden rounded-xl border border-white/15 bg-ub-cool-grey window-shadow transition-[width,height] duration-200 ${
-        isFocused ? 'ring-1 ring-white/15' : 'brightness-90'
-      }`}
-    >
-      <div
-        onPointerDown={handleDragStart}
-        onPointerMove={handleDragMove}
-        onPointerUp={handleDragEnd}
-        onDoubleClick={() => setMaximized((prev) => !prev)}
-        className="flex h-9 shrink-0 items-center justify-between bg-ub-window-title/95 px-3 text-xs font-medium text-foreground select-none backdrop-blur-md cursor-grab active:cursor-grabbing"
-      >
-        <div className="w-16" />
-        <span className="truncate">{title}</span>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => minimizeApp(id)}
-            title="Minimize"
-            className="flex size-5 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/25 cursor-pointer"
-          >
-            <img
-              src="/themes/Yaru/window/window-minimize-symbolic.svg"
-              alt="Minimize"
-              className="size-3.5"
-            />
-          </button>
-          <button
-            type="button"
-            onClick={() => setMaximized((prev) => !prev)}
-            title={maximized ? 'Restore' : 'Maximize'}
-            className="flex size-5 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/25 cursor-pointer"
-          >
-            <img
-              src={
-                maximized
-                  ? '/themes/Yaru/window/window-restore-symbolic.svg'
-                  : '/themes/Yaru/window/window-maximize-symbolic.svg'
-              }
-              alt="Toggle Maximize"
-              className="size-3.5"
-            />
-          </button>
-          <button
-            type="button"
-            onClick={() => closeApp(id)}
-            title="Close"
-            className="flex size-5 items-center justify-center rounded-full bg-ub-orange transition hover:bg-ub-orange/80 cursor-pointer"
-          >
-            <img
-              src="/themes/Yaru/window/window-close-symbolic.svg"
-              alt="Close"
-              className="size-3.5"
-            />
-          </button>
-        </div>
-      </div>
+          : { zIndex, left: position.x, top: position.y, width: size.width, height: size.height }
 
-      <div className="window-scroll relative flex-1 overflow-auto bg-[#1e1e1e]">{children}</div>
-    </motion.section>
+  return (
+    <>
+      {snapPreview ? (
+        <div
+          style={{ zIndex: zIndex - 1 }}
+          className={`fixed top-9 bottom-[92px] w-[calc(50vw-16px)] rounded-xl border-2 border-ub-orange/70 bg-ub-orange/15 backdrop-blur-sm pointer-events-none ${
+            snapPreview === 'left' ? 'left-2' : 'right-2'
+          }`}
+        />
+      ) : null}
+
+      <motion.section
+        onMouseDown={() => focusApp(id)}
+        initial={{ opacity: 0, scale: 0.88, y: 28 }}
+        animate={
+          isMinimized
+            ? { opacity: 0, scale: 0.22, y: 320, pointerEvents: 'none' as const }
+            : { opacity: 1, scale: 1, y: 0, pointerEvents: 'auto' as const }
+        }
+        exit={{ opacity: 0, scale: 0.9, y: 18 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 28, mass: 0.7 }}
+        style={layoutStyle}
+        className={`fixed flex flex-col overflow-hidden rounded-xl border border-white/15 bg-ub-cool-grey window-shadow ${
+          isFocused ? 'ring-1 ring-white/15' : 'brightness-90'
+        }`}
+      >
+        <div
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={handleDragEnd}
+          onDoubleClick={() => setMode((prev) => (prev === 'maximized' ? 'normal' : 'maximized'))}
+          className="flex h-9 shrink-0 items-center justify-between bg-ub-window-title/95 px-3 text-xs font-medium text-foreground select-none backdrop-blur-md cursor-grab active:cursor-grabbing"
+        >
+          <div className="w-16" />
+          <span className="truncate">{title}</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => minimizeApp(id)}
+              title="Minimize"
+              className="flex size-5 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/25 cursor-pointer"
+            >
+              <img
+                src="/themes/Yaru/window/window-minimize-symbolic.svg"
+                alt="Minimize"
+                className="size-3.5"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode((prev) => (prev === 'maximized' ? 'normal' : 'maximized'))}
+              title={mode === 'maximized' ? 'Restore' : 'Maximize'}
+              className="flex size-5 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/25 cursor-pointer"
+            >
+              <img
+                src={
+                  mode === 'maximized'
+                    ? '/themes/Yaru/window/window-restore-symbolic.svg'
+                    : '/themes/Yaru/window/window-maximize-symbolic.svg'
+                }
+                alt="Toggle Maximize"
+                className="size-3.5"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => closeApp(id)}
+              title="Close"
+              className="flex size-5 items-center justify-center rounded-full bg-ub-orange transition hover:bg-ub-orange/80 cursor-pointer"
+            >
+              <img
+                src="/themes/Yaru/window/window-close-symbolic.svg"
+                alt="Close"
+                className="size-3.5"
+              />
+            </button>
+          </div>
+        </div>
+
+        <div className="window-scroll relative flex-1 overflow-auto bg-[#1e1e1e]">{children}</div>
+
+        {/* Edge & corner resize handles */}
+        <div
+          onPointerDown={(e) => startResize('e', e)}
+          onPointerMove={moveResize}
+          onPointerUp={endResize}
+          className="absolute top-9 right-0 bottom-3 w-1.5 cursor-ew-resize"
+        />
+        <div
+          onPointerDown={(e) => startResize('s', e)}
+          onPointerMove={moveResize}
+          onPointerUp={endResize}
+          className="absolute right-3 bottom-0 left-0 h-1.5 cursor-ns-resize"
+        />
+        <div
+          onPointerDown={(e) => startResize('se', e)}
+          onPointerMove={moveResize}
+          onPointerUp={endResize}
+          className="absolute right-0 bottom-0 size-3.5 cursor-nwse-resize"
+        />
+      </motion.section>
+    </>
   )
 }
