@@ -212,6 +212,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     setOpenWindows((prev) => (prev.includes(id) ? prev : [...prev, id]))
     setMinimizedWindows((prev) => ({ ...prev, [id]: false }))
     setFocusedWindowId(id)
+    void api.api.analytics.event.$post({ json: { eventType: 'app_open', target: id } }).catch(() => {})
   }
 
   function closeApp(id: string) {

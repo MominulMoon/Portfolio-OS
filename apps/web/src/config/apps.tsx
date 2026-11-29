@@ -4,10 +4,13 @@ import { AdminApp } from '@/components/apps/AdminApp'
 import { CalcApp } from '@/components/apps/CalcApp'
 import { ChromeApp } from '@/components/apps/ChromeApp'
 import { ContactApp } from '@/components/apps/ContactApp'
+import { FilesApp } from '@/components/apps/FilesApp'
+import { GuestbookApp } from '@/components/apps/GuestbookApp'
 import { MoonGptApp } from '@/components/apps/MoonGptApp'
 import { MotionApp } from '@/components/apps/MotionApp'
 import { SettingsApp } from '@/components/apps/SettingsApp'
 import { SpotifyApp } from '@/components/apps/SpotifyApp'
+import { StatsApp } from '@/components/apps/StatsApp'
 import { TerminalApp } from '@/components/apps/TerminalApp'
 import { TrashApp } from '@/components/apps/TrashApp'
 import { VsCodeApp } from '@/components/apps/VsCodeApp'
@@ -64,6 +67,30 @@ export const APPS: AppDefinition[] = [
     favourite: true,
     desktopShortcut: true,
     component: MotionApp,
+  },
+  {
+    id: 'stats',
+    title: 'Stats',
+    icon: '/themes/Yaru/apps/stats.svg',
+    favourite: true,
+    desktopShortcut: true,
+    component: StatsApp,
+  },
+  {
+    id: 'files',
+    title: 'Files',
+    icon: '/themes/Yaru/system/folder.png',
+    favourite: true,
+    desktopShortcut: false,
+    component: FilesApp,
+  },
+  {
+    id: 'guestbook',
+    title: 'Guestbook',
+    icon: '/themes/Yaru/apps/guestbook.svg',
+    favourite: false,
+    desktopShortcut: true,
+    component: GuestbookApp,
   },
   {
     id: 'vscode',

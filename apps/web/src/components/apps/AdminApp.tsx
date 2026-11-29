@@ -1,5 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { FolderPlus, RotateCcw, Save, Trash2, UserCog } from 'lucide-react'
+import { BarChart3, FolderPlus, Inbox, MessageSquare, RotateCcw, Save, Trash2, UserCog } from 'lucide-react'
+import {
+  AdminAnalyticsPanel,
+  AdminGuestbookPanel,
+  AdminInboxPanel,
+} from '@/components/apps/AdminPanels'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useDesktop } from '@/state/desktop-store'
@@ -22,7 +27,7 @@ export function AdminApp() {
     resetIconPositions,
   } = useDesktop()
 
-  const [tab, setTab] = useState<'projects' | 'profile'>('projects')
+  const [tab, setTab] = useState<'projects' | 'profile' | 'inbox' | 'guestbook' | 'analytics'>('projects')
   const [dbProjects, setDbProjects] = useState<DbProjectRow[]>([])
   const [statusMsg, setStatusMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
@@ -223,6 +228,48 @@ export function AdminApp() {
           <UserCog className="size-4" />
           Update Info
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab('inbox')
+            setStatusMsg('')
+            setErrorMsg('')
+          }}
+          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
+            tab === 'inbox' ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
+          }`}
+        >
+          <Inbox className="size-4" />
+          Contact Inbox
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab('guestbook')
+            setStatusMsg('')
+            setErrorMsg('')
+          }}
+          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
+            tab === 'guestbook' ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
+          }`}
+        >
+          <MessageSquare className="size-4" />
+          Guestbook
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab('analytics')
+            setStatusMsg('')
+            setErrorMsg('')
+          }}
+          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
+            tab === 'analytics' ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
+          }`}
+        >
+          <BarChart3 className="size-4" />
+          Analytics
+        </button>
 
         <div className="mt-auto hidden sm:block border-t border-white/10 pt-2">
           <Button
@@ -328,7 +375,7 @@ export function AdminApp() {
               ))}
             </div>
           </div>
-        ) : (
+        ) : tab === 'profile' ? (
           <form onSubmit={handleSaveProfile} className="mx-auto max-w-xl space-y-3 rounded-xl border border-white/10 bg-black/25 p-4">
             <h2 className="text-sm font-semibold text-white">Update Portfolio Profile</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -406,6 +453,12 @@ export function AdminApp() {
               {saving ? 'Saving...' : 'Save Info to Database'}
             </Button>
           </form>
+        ) : tab === 'inbox' ? (
+          <AdminInboxPanel token={adminToken} />
+        ) : tab === 'guestbook' ? (
+          <AdminGuestbookPanel token={adminToken} />
+        ) : (
+          <AdminAnalyticsPanel token={adminToken} />
         )}
       </div>
     </div>
