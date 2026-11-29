@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Image, Palette } from 'lucide-react'
+import { Check, Image, Info, Palette } from 'lucide-react'
+import { SystemInfoSection } from '@/components/apps/SystemInfoSection'
 import { PROFILE } from '@/config/profile'
 import { COLOR_THEMES } from '@/config/themes'
 import { useDesktop } from '@/state/desktop-store'
 
-type SettingsTab = 'background' | 'appearance'
+type SettingsTab = 'background' | 'appearance' | 'system'
 
 export function SettingsApp() {
   const { wallpaper, setWallpaper, themeId, setThemeId } = useDesktop()
@@ -50,6 +51,24 @@ export function SettingsApp() {
           ) : null}
           <Palette className="relative z-10 size-4" />
           <span className="relative z-10">Appearance</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab('system')}
+          className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition cursor-pointer ${
+            tab === 'system' ? 'text-white' : 'text-foreground/75 hover:bg-white/5 hover:text-white'
+          }`}
+        >
+          {tab === 'system' ? (
+            <motion.span
+              layoutId="settings-active-tab"
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              className="absolute inset-0 rounded-lg bg-ub-orange"
+            />
+          ) : null}
+          <Info className="relative z-10 size-4" />
+          <span className="relative z-10">System</span>
         </button>
       </nav>
 
@@ -97,7 +116,7 @@ export function SettingsApp() {
                 })}
               </div>
             </motion.div>
-          ) : (
+          ) : tab === 'appearance' ? (
             <motion.div
               key="appearance"
               initial={{ opacity: 0, y: 8 }}
@@ -158,6 +177,16 @@ export function SettingsApp() {
                   )
                 })}
               </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="system"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16 }}
+            >
+              <SystemInfoSection />
             </motion.div>
           )}
         </AnimatePresence>
