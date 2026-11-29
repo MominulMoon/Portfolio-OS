@@ -66,12 +66,40 @@ export function AboutApp() {
         {activeTab === 'about' ? (
           <div className="mx-auto max-w-xl space-y-4">
             <div className="text-center">
-              <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-ub-orange/20 border border-ub-orange/60 text-2xl font-bold text-ub-orange">
-                {PROFILE.firstName.slice(0, 2).toUpperCase()}
-              </div>
+              <img
+                src={PROFILE.avatarUrl}
+                alt={PROFILE.fullName}
+                className="mx-auto size-24 rounded-full border-2 border-ub-orange/70 object-cover shadow-md"
+              />
               <h1 className="mt-3 text-2xl font-bold">{PROFILE.fullName}</h1>
               <p className="text-sm text-ub-orange font-medium">{PROFILE.role}</p>
               <p className="text-xs text-muted-foreground mt-0.5">{PROFILE.location}</p>
+              <div className="mt-3 flex items-center justify-center gap-4 text-xs">
+                <a
+                  href={PROFILE.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-ub-orange hover:underline"
+                >
+                  GitHub
+                </a>
+                <a
+                  href={PROFILE.linkedinUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sky-400 hover:underline"
+                >
+                  LinkedIn
+                </a>
+                <a
+                  href={PROFILE.codeforcesUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-amber-300 hover:underline"
+                >
+                  Codeforces
+                </a>
+              </div>
             </div>
             <div className="space-y-3 pt-2 text-sm leading-relaxed text-foreground/90">
               {PROFILE.bio.map((paragraph, idx) => (

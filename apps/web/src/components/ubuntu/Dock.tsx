@@ -1,3 +1,12 @@
+import { useRef, useState } from 'react'
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from 'framer-motion'
 import type { AppDefinition } from '@/config/apps'
 import { useDesktop } from '@/state/desktop-store'
 
@@ -5,9 +14,91 @@ interface DockProps {
   apps: AppDefinition[]
 }
 
+interface DockItemProps {
+  mouseX: MotionValue<number>
+  title: string
+  icon: string
+  isOpen?: boolean
+  isFocused?: boolean
+  onClick: () => void
+}
+
+function DockItem({ mouseX, title, icon, isOpen = false, isFocused = false, onClick }: DockItemProps) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const [hovered, setHovered] = useState(false)
+  const [bouncing, setBouncing] = useState(false)
+
+  const distance = useTransform(mouseX, (val) => {
+    const bounds = ref.current?.getBoundingClientRect()
+    if (!bounds) return Infinity
+    return val - (bounds.x + bounds.width / 2)
+  })
+
+  const sizeSync = useTransform(distance, [-140, 0, 140], [46, 68, 46])
+  const size = useSpring(sizeSync, { mass: 0.12, stiffness: 210, damping: 16 })
+
+  function handleClick() {
+    setBouncing(true)
+    onClick()
+    window.setTimeout(() => setBouncing(false), 520)
+  }
+
+  return (
+    <div className="relative flex flex-col items-center">
+      <AnimatePresence>
+        {hovered ? (
+          <motion.span
+            initial={{ opacity: 0, y: 6, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 28 }}
+            className="pointer-events-none absolute bottom-full mb-3 whitespace-nowrap rounded-md border border-white/20 bg-[#1e1e1e]/90 px-2.5 py-1 text-xs font-medium text-white shadow-xl backdrop-blur-md"
+          >
+            {title}
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+
+      <motion.button
+        ref={ref}
+        type="button"
+        style={{ width: size, height: size }}
+        animate={bouncing ? { y: [0, -14, 0, -6, 0] } : { y: 0 }}
+        transition={bouncing ? { duration: 0.48, ease: 'easeInOut' } : { type: 'spring', stiffness: 320, damping: 22 }}
+        whileTap={{ scale: 0.92 }}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onClick={handleClick}
+        aria-label={title}
+        className={`flex items-center justify-center rounded-xl p-1.5 transition-colors cursor-pointer ${
+          isFocused ? 'bg-white/15' : 'hover:bg-white/10'
+        }`}
+      >
+        <img
+          src={icon}
+          alt={title}
+          draggable={false}
+          className="h-full w-full object-contain drop-shadow-md"
+        />
+      </motion.button>
+
+      <span
+        className={`mt-1 h-1 w-1 rounded-full transition-all duration-200 ${
+          isFocused
+            ? 'w-3 bg-ub-orange opacity-100'
+            : isOpen
+              ? 'bg-white/80 opacity-100'
+              : 'opacity-0'
+        }`}
+      />
+    </div>
+  )
+}
+
 export function Dock({ apps }: DockProps) {
   const { openWindows, focusedWindowId, minimizedWindows, openApp, focusApp, setAllAppsOpen, allAppsOpen } =
     useDesktop()
+  const mouseX = useMotionValue(Infinity)
 
   const dockApps = apps.filter((app) => app.favourite || openWindows.includes(app.id))
 
@@ -26,50 +117,40 @@ export function Dock({ apps }: DockProps) {
   }
 
   return (
-    <aside className="fixed top-7 left-0 bottom-0 z-40 flex w-14 flex-col items-center justify-between border-r border-black/50 bg-black/55 py-2 backdrop-blur-md select-none">
-      <div className="flex flex-col items-center gap-1.5">
-        {dockApps.map((app) => {
-          const isOpen = openWindows.includes(app.id)
-          const isFocused = focusedWindowId === app.id && !minimizedWindows[app.id]
-          return (
-            <button
-              key={app.id}
-              type="button"
-              onClick={() => handleAppClick(app)}
-              title={app.title}
-              className={`group relative flex size-11 items-center justify-center rounded-lg transition cursor-pointer ${
-                isFocused ? 'bg-white/15' : 'hover:bg-white/10'
-              }`}
-            >
-              {isOpen ? (
-                <span className="absolute left-0.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-ub-orange" />
-              ) : null}
-              <img src={app.icon} alt={app.title} className="size-8 object-contain" />
-              <span className="pointer-events-none absolute left-full ml-3 hidden whitespace-nowrap rounded-md border border-white/20 bg-ub-grey/90 px-2 py-0.5 text-xs text-foreground shadow-lg group-hover:block">
-                {app.title}
-              </span>
-            </button>
-          )
-        })}
-      </div>
+    <motion.nav
+      aria-label="Application Dock"
+      initial={{ y: 80, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.1 }}
+      onMouseMove={(e) => mouseX.set(e.pageX)}
+      onMouseLeave={() => mouseX.set(Infinity)}
+      className="fixed bottom-3 left-1/2 z-40 flex h-[68px] -translate-x-1/2 items-end gap-1.5 rounded-2xl border border-white/20 bg-[#1a1a1c]/65 px-3 pb-1.5 pt-2 shadow-[0_14px_40px_rgba(0,0,0,0.55)] backdrop-blur-2xl select-none"
+    >
+      {dockApps.map((app) => {
+        const isOpen = openWindows.includes(app.id)
+        const isFocused = focusedWindowId === app.id && !minimizedWindows[app.id]
+        return (
+          <DockItem
+            key={app.id}
+            mouseX={mouseX}
+            title={app.title}
+            icon={app.icon}
+            isOpen={isOpen}
+            isFocused={isFocused}
+            onClick={() => handleAppClick(app)}
+          />
+        )
+      })}
 
-      <button
-        type="button"
-        onClick={() => setAllAppsOpen(!allAppsOpen)}
+      <div className="mx-1 mb-2.5 h-9 w-px bg-white/20" />
+
+      <DockItem
+        mouseX={mouseX}
         title="Show Applications"
-        className={`group relative flex size-11 items-center justify-center rounded-lg transition cursor-pointer ${
-          allAppsOpen ? 'bg-white/20' : 'hover:bg-white/10'
-        }`}
-      >
-        <img
-          src="/themes/Yaru/system/view-app-grid-symbolic.svg"
-          alt="Show Applications"
-          className="size-7"
-        />
-        <span className="pointer-events-none absolute left-full ml-3 hidden whitespace-nowrap rounded-md border border-white/20 bg-ub-grey/90 px-2 py-0.5 text-xs text-foreground shadow-lg group-hover:block">
-          Show Applications
-        </span>
-      </button>
-    </aside>
+        icon="/themes/Yaru/system/view-app-grid-symbolic.svg"
+        isFocused={allAppsOpen}
+        onClick={() => setAllAppsOpen(!allAppsOpen)}
+      />
+    </motion.nav>
   )
 }
