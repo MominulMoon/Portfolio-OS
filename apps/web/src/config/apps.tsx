@@ -7,6 +7,7 @@ import { ContactApp } from '@/components/apps/ContactApp'
 import { FilesApp } from '@/components/apps/FilesApp'
 import { GuestbookApp } from '@/components/apps/GuestbookApp'
 import { MoonGptApp } from '@/components/apps/MoonGptApp'
+import { MoonKartApp } from '@/components/apps/MoonKartApp'
 import { MotionApp } from '@/components/apps/MotionApp'
 import { SettingsApp } from '@/components/apps/SettingsApp'
 import { SpotifyApp } from '@/components/apps/SpotifyApp'
@@ -91,6 +92,14 @@ export const APPS: AppDefinition[] = [
     favourite: false,
     desktopShortcut: true,
     component: GuestbookApp,
+  },
+  {
+    id: 'moon-kart',
+    title: 'Moon Kart',
+    icon: '/themes/Yaru/apps/moon-kart.svg',
+    favourite: true,
+    desktopShortcut: true,
+    component: MoonKartApp,
   },
   {
     id: 'vscode',
