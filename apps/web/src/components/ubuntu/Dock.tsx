@@ -96,11 +96,21 @@ function DockItem({ mouseX, title, icon, isOpen = false, isFocused = false, onCl
 }
 
 export function Dock({ apps }: DockProps) {
-  const { openWindows, focusedWindowId, minimizedWindows, openApp, focusApp, setAllAppsOpen, allAppsOpen } =
-    useDesktop()
+  const {
+    authMode,
+    openWindows,
+    focusedWindowId,
+    minimizedWindows,
+    openApp,
+    focusApp,
+    setAllAppsOpen,
+    allAppsOpen,
+  } = useDesktop()
   const mouseX = useMotionValue(Infinity)
 
-  const dockApps = apps.filter((app) => app.favourite || openWindows.includes(app.id))
+  const dockApps = apps.filter(
+    (app) => (!app.adminOnly || authMode === 'admin') && (app.favourite || openWindows.includes(app.id)),
+  )
 
   function handleAppClick(app: AppDefinition) {
     if (app.externalUrl) {

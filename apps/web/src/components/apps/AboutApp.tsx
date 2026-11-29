@@ -9,6 +9,7 @@ import {
 } from '@/components/apps/AboutSections'
 import { PROFILE, type ProjectItem } from '@/config/profile'
 import { api } from '@/lib/api'
+import { useDesktop } from '@/state/desktop-store'
 
 type AboutTab = 'about' | 'education' | 'skills' | 'projects' | 'resume'
 
@@ -21,6 +22,7 @@ const TABS: Array<{ id: AboutTab; label: string; icon: string }> = [
 ]
 
 export function AboutApp() {
+  const { projectsVersion } = useDesktop()
   const [activeTab, setActiveTab] = useState<AboutTab>('about')
   const [dbProjects, setDbProjects] = useState<ProjectItem[]>([])
 
@@ -30,7 +32,10 @@ export function AboutApp() {
       .$get()
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!mounted || !data?.projects?.length) return
+        if (!mounted || !data?.projects?.length) {
+          if (mounted) setDbProjects([])
+          return
+        }
         setDbProjects(
           data.projects.map((item) => {
             const localMatch = PROFILE.projects.find((p) => p.slug === item.slug)
@@ -39,7 +44,7 @@ export function AboutApp() {
               title: item.title,
               date: new Date(item.createdAt).getFullYear().toString(),
               summary: item.summary,
-              image: localMatch?.image,
+              image: item.imageUrl ?? localMatch?.image,
               techStack: item.techStack,
               repoUrl: item.repoUrl ?? undefined,
               liveUrl: item.liveUrl ?? undefined,
@@ -51,9 +56,9 @@ export function AboutApp() {
     return () => {
       mounted = false
     }
-  }, [])
+  }, [projectsVersion])
 
-  const projects = dbProjects.length > 0 ? dbProjects : PROFILE.projects
+  const projects = [...dbProjects, ...PROFILE.projects.filter((p) => !dbProjects.some((d) => d.slug === p.slug))]
 
   return (
     <div className="flex h-full w-full flex-col sm:flex-row bg-[#1a1a1c] text-foreground">

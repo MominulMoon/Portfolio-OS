@@ -9,11 +9,16 @@ export const Route = createFileRoute('/lock')({
 })
 
 function LockScreenPage() {
-  const { wallpaper } = useDesktop()
+  const { wallpaper, openApp } = useDesktop()
   const navigate = useNavigate()
   const [now, setNow] = useState(() => new Date())
 
   const activeWallpaper = PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[1]
+
+  function unlock() {
+    openApp('moon-gpt')
+    navigate({ to: '/' })
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 10_000)
@@ -21,11 +26,8 @@ function LockScreenPage() {
   }, [])
 
   useEffect(() => {
-    function handleKeyUnlock() {
-      navigate({ to: '/' })
-    }
-    window.addEventListener('keydown', handleKeyUnlock)
-    return () => window.removeEventListener('keydown', handleKeyUnlock)
+    window.addEventListener('keydown', unlock)
+    return () => window.removeEventListener('keydown', unlock)
   }, [navigate])
 
   const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
@@ -36,7 +38,7 @@ function LockScreenPage() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
-      onClick={() => navigate({ to: '/' })}
+      onClick={unlock}
       className="relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden select-none"
     >
       <div

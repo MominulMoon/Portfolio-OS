@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button'
 import { AllAppsOverlay } from '@/components/ubuntu/AllAppsOverlay'
 import { BootScreen } from '@/components/ubuntu/BootScreen'
 import { DesktopContextMenu } from '@/components/ubuntu/DesktopContextMenu'
+import { DesktopIcon } from '@/components/ubuntu/DesktopIcon'
 import { DesktopWindow } from '@/components/ubuntu/DesktopWindow'
 import { Dock } from '@/components/ubuntu/Dock'
+import { LoginScreen } from '@/components/ubuntu/LoginScreen'
 import { TopBar } from '@/components/ubuntu/TopBar'
 import { APPS, type AppDefinition } from '@/config/apps'
 import { PROFILE } from '@/config/profile'
@@ -18,9 +20,26 @@ export const Route = createFileRoute('/')({
   component: DesktopPage,
 })
 
+function getDefaultIconPosition(index: number) {
+  const maxRows = 6
+  const col = Math.floor(index / maxRows)
+  const row = index % maxRows
+  return { x: 16 + col * 92, y: 40 + row * 94 }
+}
+
 function DesktopPage() {
   const { app: initialApp } = Route.useSearch()
-  const { wallpaper, brightness, openWindows, customFolders, openApp, addFolder } = useDesktop()
+  const {
+    authMode,
+    wallpaper,
+    brightness,
+    openWindows,
+    customFolders,
+    iconPositions,
+    updateIconPosition,
+    openApp,
+    addFolder,
+  } = useDesktop()
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const [folderModalOpen, setFolderModalOpen] = useState(false)
   const [folderName, setFolderName] = useState('')
@@ -32,7 +51,10 @@ function DesktopPage() {
   }, [initialApp])
 
   const activeWallpaper = PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[1]
-  const desktopApps = APPS.filter((app) => app.desktopShortcut)
+  const desktopApps = APPS.filter(
+    (app) => app.desktopShortcut && (!app.adminOnly || authMode === 'admin'),
+  )
+  const canDragIcons = authMode === 'admin'
 
   function handleContextMenu(event: MouseEvent<HTMLDivElement>) {
     event.preventDefault()
@@ -72,43 +94,31 @@ function DesktopPage() {
 
       <TopBar />
 
-      <div className="relative z-10 flex h-full w-full flex-col flex-wrap content-start gap-2 pt-10 pl-4 pr-4 pb-24">
-        {desktopApps.map((app) => (
-          <motion.button
-            key={app.id}
-            type="button"
-            whileHover={{ scale: 1.06 }}
-            whileTap={{ scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-            onDoubleClick={() => handleShortcutLaunch(app)}
-            className="flex w-20 flex-col items-center gap-1 rounded-lg p-2 text-center transition-colors hover:bg-white/15 focus:bg-ub-orange/40 focus:outline-none cursor-pointer"
-          >
-            <img src={app.icon} alt={app.title} className="size-11 object-contain drop-shadow" />
-            <span className="line-clamp-2 text-[11px] font-medium text-white drop-shadow">
-              {app.title}
-            </span>
-          </motion.button>
-        ))}
+      {desktopApps.map((app, index) => (
+        <DesktopIcon
+          key={app.id}
+          id={app.id}
+          title={app.title}
+          icon={app.icon}
+          position={iconPositions[app.id] ?? getDefaultIconPosition(index)}
+          draggable={canDragIcons}
+          onMoveEnd={updateIconPosition}
+          onLaunch={() => handleShortcutLaunch(app)}
+        />
+      ))}
 
-        {customFolders.map((folder) => (
-          <motion.div
-            key={folder.id}
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-            className="flex w-20 flex-col items-center gap-1 rounded-lg p-2 text-center hover:bg-white/15"
-          >
-            <img
-              src="/themes/Yaru/system/folder.png"
-              alt={folder.name}
-              className="size-11 object-contain drop-shadow"
-            />
-            <span className="line-clamp-2 text-[11px] font-medium text-white drop-shadow">
-              {folder.name}
-            </span>
-          </motion.div>
-        ))}
-      </div>
+      {customFolders.map((folder, idx) => (
+        <DesktopIcon
+          key={folder.id}
+          id={folder.id}
+          title={folder.name}
+          icon="/themes/Yaru/system/folder.png"
+          position={iconPositions[folder.id] ?? getDefaultIconPosition(desktopApps.length + idx)}
+          draggable={canDragIcons}
+          onMoveEnd={updateIconPosition}
+          onLaunch={() => {}}
+        />
+      ))}
 
       <AnimatePresence>
         {openWindows.map((id, index) => {
@@ -176,6 +186,10 @@ function DesktopPage() {
             </motion.form>
           </motion.div>
         ) : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        <LoginScreen />
       </AnimatePresence>
 
       <BootScreen />

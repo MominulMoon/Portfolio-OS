@@ -1,5 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { PROFILE, type ProfileConfig } from '@/config/profile'
 import { applyColorTheme } from '@/config/themes'
+import { api } from '@/lib/api'
+
+export type AuthMode = 'unauthenticated' | 'guest' | 'admin'
+
+export interface IconPosition {
+  x: number
+  y: number
+}
 
 export interface CustomFolder {
   id: string
@@ -7,6 +16,18 @@ export interface CustomFolder {
 }
 
 interface DesktopContextValue {
+  authMode: AuthMode
+  adminToken: string | null
+  loginAsGuest: () => void
+  loginAsAdmin: (password: string) => Promise<{ ok: boolean; error?: string }>
+  logout: () => void
+  profile: ProfileConfig
+  setProfileData: (next: Partial<ProfileConfig>) => void
+  projectsVersion: number
+  bumpProjectsVersion: () => void
+  iconPositions: Record<string, IconPosition>
+  updateIconPosition: (id: string, pos: IconPosition) => void
+  resetIconPositions: () => void
   wallpaper: string
   setWallpaper: (id: string) => void
   themeId: string
@@ -35,6 +56,16 @@ interface DesktopContextValue {
 const DesktopContext = createContext<DesktopContextValue | null>(null)
 
 export function DesktopProvider({ children }: { children: ReactNode }) {
+  const [authMode, setAuthMode] = useState<AuthMode>(() => {
+    const saved = sessionStorage.getItem('ub-auth-mode')
+    return saved === 'guest' || saved === 'admin' ? saved : 'unauthenticated'
+  })
+  const [adminToken, setAdminToken] = useState<string | null>(() =>
+    sessionStorage.getItem('ub-admin-token'),
+  )
+  const [profile, setProfile] = useState<ProfileConfig>(PROFILE)
+  const [projectsVersion, setProjectsVersion] = useState(0)
+  const [iconPositions, setIconPositions] = useState<Record<string, IconPosition>>({})
   const [wallpaper, setWallpaperState] = useState(
     () => localStorage.getItem('ub-wallpaper') ?? 'wall-2',
   )
@@ -45,9 +76,9 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const [volume, setVolume] = useState(75)
   const [isBooting, setIsBooting] = useState(() => !sessionStorage.getItem('ub-booted'))
   const [isShutDown, setIsShutDown] = useState(false)
-  const [openWindows, setOpenWindows] = useState<string[]>(['about'])
+  const [openWindows, setOpenWindows] = useState<string[]>(['moon-gpt'])
   const [minimizedWindows, setMinimizedWindows] = useState<Record<string, boolean>>({})
-  const [focusedWindowId, setFocusedWindowId] = useState<string | null>('about')
+  const [focusedWindowId, setFocusedWindowId] = useState<string | null>('moon-gpt')
   const [allAppsOpen, setAllAppsOpen] = useState(false)
   const [customFolders, setCustomFolders] = useState<CustomFolder[]>(() => {
     try {
@@ -67,9 +98,104 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => {
       setIsBooting(false)
       sessionStorage.setItem('ub-booted', 'true')
-    }, 1200)
+    }, 1000)
     return () => window.clearTimeout(timer)
   }, [isBooting])
+
+  useEffect(() => {
+    api.api.profile
+      .$get()
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.profile) return
+        setProfile((prev) => ({
+          ...prev,
+          fullName: data.profile!.fullName,
+          role: data.profile!.role,
+          location: data.profile!.location,
+          email: data.profile!.email,
+          phone: data.profile!.phone,
+          githubUrl: data.profile!.githubUrl,
+          linkedinUrl: data.profile!.linkedinUrl,
+          codeforcesUrl: data.profile!.codeforcesUrl,
+          bio: data.profile!.bio.length > 0 ? data.profile!.bio : prev.bio,
+        }))
+      })
+      .catch(() => {})
+
+    api.api.desktop.layout
+      .$get()
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.positions) {
+          setIconPositions(data.positions)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  function loginAsGuest() {
+    setAuthMode('guest')
+    setAdminToken(null)
+    sessionStorage.setItem('ub-auth-mode', 'guest')
+    sessionStorage.removeItem('ub-admin-token')
+    openApp('moon-gpt')
+  }
+
+  async function loginAsAdmin(password: string) {
+    try {
+      const res = await api.api.auth.login.$post({ json: { password } })
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null
+        return { ok: false, error: body?.error ?? 'Invalid admin password' }
+      }
+      const data = await res.json()
+      setAdminToken(data.token)
+      setAuthMode('admin')
+      sessionStorage.setItem('ub-auth-mode', 'admin')
+      sessionStorage.setItem('ub-admin-token', data.token)
+      openApp('moon-gpt')
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'Could not reach the Hono API server' }
+    }
+  }
+
+  function logout() {
+    setAuthMode('unauthenticated')
+    setAdminToken(null)
+    sessionStorage.removeItem('ub-auth-mode')
+    sessionStorage.removeItem('ub-admin-token')
+  }
+
+  function setProfileData(next: Partial<ProfileConfig>) {
+    setProfile((prev) => ({ ...prev, ...next }))
+  }
+
+  function bumpProjectsVersion() {
+    setProjectsVersion((v) => v + 1)
+  }
+
+  function persistLayout(nextPositions: Record<string, IconPosition>) {
+    if (authMode !== 'admin' || !adminToken) return
+    void api.api.desktop.layout.$put(
+      { json: { positions: nextPositions } },
+      { headers: { Authorization: `Bearer ${adminToken}` } },
+    )
+  }
+
+  function updateIconPosition(id: string, pos: IconPosition) {
+    setIconPositions((prev) => {
+      const next = { ...prev, [id]: pos }
+      persistLayout(next)
+      return next
+    })
+  }
+
+  function resetIconPositions() {
+    setIconPositions({})
+    persistLayout({})
+  }
 
   function setWallpaper(id: string) {
     setWallpaperState(id)
@@ -130,6 +256,18 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   return (
     <DesktopContext.Provider
       value={{
+        authMode,
+        adminToken,
+        loginAsGuest,
+        loginAsAdmin,
+        logout,
+        profile,
+        setProfileData,
+        projectsVersion,
+        bumpProjectsVersion,
+        iconPositions,
+        updateIconPosition,
+        resetIconPositions,
         wallpaper,
         setWallpaper,
         themeId,

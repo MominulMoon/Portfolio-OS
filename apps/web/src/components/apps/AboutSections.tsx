@@ -2,15 +2,17 @@ import { motion } from 'framer-motion'
 import { Code2, Download, ExternalLink, Github, GraduationCap, Mail, MapPin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PROFILE, type ProjectItem } from '@/config/profile'
+import { useDesktop } from '@/state/desktop-store'
 
 export function AboutBioSection() {
+  const { profile } = useDesktop()
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6">
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
           <img
-            src={PROFILE.avatarUrl}
-            alt={PROFILE.fullName}
+            src={profile.avatarUrl}
+            alt={profile.fullName}
             className="size-36 shrink-0 rounded-full border-2 border-white/15 object-cover shadow-lg"
           />
 
@@ -18,17 +20,17 @@ export function AboutBioSection() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-ub-orange/40 bg-ub-orange/15 px-2.5 py-0.5 text-[11px] font-medium text-orange-200">
               Available for opportunities
             </span>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white">{PROFILE.fullName}</h1>
-            <p className="text-sm font-medium text-ub-orange">{PROFILE.role}</p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white">{profile.fullName}</h1>
+            <p className="text-sm font-medium text-ub-orange">{profile.role}</p>
             <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <MapPin className="size-3.5" />
-              {PROFILE.location}
+              {profile.location}
             </p>
           </div>
         </div>
 
         <div className="mt-5 grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
-          {PROFILE.stats.map((stat) => (
+          {profile.stats.map((stat) => (
             <div
               key={stat.label}
               className="rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-center"
@@ -41,14 +43,14 @@ export function AboutBioSection() {
       </div>
 
       <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm leading-relaxed text-foreground/90">
-        {PROFILE.bio.map((paragraph, idx) => (
+        {profile.bio.map((paragraph, idx) => (
           <p key={idx}>{paragraph}</p>
         ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
         <a
-          href={PROFILE.githubUrl}
+          href={profile.githubUrl}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-ub-orange/60 hover:bg-white/10"
@@ -57,7 +59,7 @@ export function AboutBioSection() {
           GitHub
         </a>
         <a
-          href={PROFILE.linkedinUrl}
+          href={profile.linkedinUrl}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-sky-300 transition hover:border-sky-400/60 hover:bg-white/10"
@@ -66,7 +68,7 @@ export function AboutBioSection() {
           LinkedIn
         </a>
         <a
-          href={PROFILE.codeforcesUrl}
+          href={profile.codeforcesUrl}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:border-amber-400/60 hover:bg-white/10"
@@ -75,11 +77,11 @@ export function AboutBioSection() {
           Codeforces
         </a>
         <a
-          href={`mailto:${PROFILE.email}`}
+          href={`mailto:${profile.email}`}
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:border-emerald-400/60 hover:bg-white/10"
         >
           <Mail className="size-3.5" />
-          {PROFILE.email}
+          {profile.email}
         </a>
       </div>
     </div>

@@ -1,8 +1,11 @@
 import type { ComponentType } from 'react'
 import { AboutApp } from '@/components/apps/AboutApp'
+import { AdminApp } from '@/components/apps/AdminApp'
 import { CalcApp } from '@/components/apps/CalcApp'
 import { ChromeApp } from '@/components/apps/ChromeApp'
 import { ContactApp } from '@/components/apps/ContactApp'
+import { MoonGptApp } from '@/components/apps/MoonGptApp'
+import { MotionApp } from '@/components/apps/MotionApp'
 import { SettingsApp } from '@/components/apps/SettingsApp'
 import { SpotifyApp } from '@/components/apps/SpotifyApp'
 import { TerminalApp } from '@/components/apps/TerminalApp'
@@ -16,6 +19,7 @@ export interface AppDefinition {
   icon: string
   favourite: boolean
   desktopShortcut: boolean
+  adminOnly?: boolean
   externalUrl?: string
   component?: ComponentType
 }
@@ -44,6 +48,22 @@ export const APPS: AppDefinition[] = [
     favourite: true,
     desktopShortcut: true,
     component: AboutApp,
+  },
+  {
+    id: 'moon-gpt',
+    title: 'M',
+    icon: '/themes/Yaru/apps/moon-gpt.svg',
+    favourite: true,
+    desktopShortcut: true,
+    component: MoonGptApp,
+  },
+  {
+    id: 'motion',
+    title: 'Motion',
+    icon: '/themes/Yaru/apps/motion.svg',
+    favourite: true,
+    desktopShortcut: true,
+    component: MotionApp,
   },
   {
     id: 'vscode',
@@ -100,5 +120,14 @@ export const APPS: AppDefinition[] = [
     favourite: false,
     desktopShortcut: true,
     externalUrl: PROFILE.githubUrl,
+  },
+  {
+    id: 'admin',
+    title: 'Admin Studio',
+    icon: '/themes/Yaru/apps/admin.svg',
+    favourite: true,
+    desktopShortcut: true,
+    adminOnly: true,
+    component: AdminApp,
   },
 ]

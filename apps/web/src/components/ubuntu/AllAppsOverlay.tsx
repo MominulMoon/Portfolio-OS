@@ -9,11 +9,12 @@ interface AllAppsOverlayProps {
 }
 
 export function AllAppsOverlay({ apps }: AllAppsOverlayProps) {
-  const { allAppsOpen, setAllAppsOpen, openApp } = useDesktop()
+  const { authMode, allAppsOpen, setAllAppsOpen, openApp } = useDesktop()
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<'all' | 'frequent'>('all')
 
   const filtered = apps.filter((app) => {
+    if (app.adminOnly && authMode !== 'admin') return false
     if (tab === 'frequent' && !app.favourite) return false
     return app.title.toLowerCase().includes(query.trim().toLowerCase())
   })
