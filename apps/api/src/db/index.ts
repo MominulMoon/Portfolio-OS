@@ -10,5 +10,6 @@ const isNeonPooler = connectionString.includes('-pooler.')
 export const sql = postgres(connectionString, {
   max: 10,
   prepare: !isNeonPooler,
+  connect_timeout: 3,
 })
 export const db = drizzle(sql, { schema })
