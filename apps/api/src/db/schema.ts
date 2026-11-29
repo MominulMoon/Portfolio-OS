@@ -43,8 +43,32 @@ export const profileInfo = pgTable('profile_info', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+export const motionPages = pgTable('motion_pages', {
+  id: serial('id').primaryKey(),
+  title: text('title').notNull(),
+  content: text('content').notNull(),
+  published: boolean('published').notNull().default(false),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const guestbookEntries = pgTable('guestbook_entries', {
+  id: serial('id').primaryKey(),
+  author: text('author').notNull(),
+  role: text('role').notNull().default('Visitor'),
+  message: text('message').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const analyticsEvents = pgTable('analytics_events', {
+  id: serial('id').primaryKey(),
+  eventType: text('event_type').notNull(),
+  target: text('target').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 export type Project = typeof projects.$inferSelect
-export type NewProject = typeof projects.$inferInsert
 export type ContactMessage = typeof contactMessages.$inferSelect
-export type NewContactMessage = typeof contactMessages.$inferInsert
 export type ProfileInfoRow = typeof profileInfo.$inferSelect
+export type MotionPageRow = typeof motionPages.$inferSelect
+export type GuestbookEntryRow = typeof guestbookEntries.$inferSelect
