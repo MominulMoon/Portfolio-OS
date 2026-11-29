@@ -5,3 +5,4 @@ dist
 .DS_Store
 *.log
 apps/web/src/routeTree.gen.ts
+*.tsbuildinfo
