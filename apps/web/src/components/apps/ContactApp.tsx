@@ -1,45 +1,70 @@
 import { useState, type FormEvent } from 'react'
+import emailjs from '@emailjs/browser'
 import { Button } from '@/components/ui/button'
-import { PROFILE } from '@/config/profile'
 import { api } from '@/lib/api'
+import { useDesktop } from '@/state/desktop-store'
+
+const EMAILJS_SERVICE_ID = 'service_mct6aw4'
+const EMAILJS_TEMPLATE_ID = 'template_046mmig'
+const EMAILJS_PUBLIC_KEY = 'bKL4kJw7SbywtDtGt'
 
 export function ContactApp() {
+  const { profile } = useDesktop()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const [errorText, setErrorText] = useState('')
+  const [feedback, setFeedback] = useState('')
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setStatus('sending')
-    setErrorText('')
+    setFeedback('')
 
-    try {
-      const res = await api.api.contact.$post({
-        json: { name, email, subject, message },
-      })
-      if (!res.ok) {
-        setStatus('error')
-        setErrorText('Failed to save message. Check your input and database connection.')
-        return
-      }
-      setStatus('sent')
-      setName('')
-      setEmail('')
-      setSubject('')
-      setMessage('')
-    } catch {
+    const [dbResult, emailResult] = await Promise.allSettled([
+      api.api.contact.$post({ json: { name, email, subject, message } }),
+      emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        {
+          from_name: name,
+          from_email: email,
+          subject,
+          message,
+        },
+        EMAILJS_PUBLIC_KEY,
+      ),
+    ])
+
+    const dbOk = dbResult.status === 'fulfilled' && dbResult.value.ok
+    const emailOk = emailResult.status === 'fulfilled'
+
+    if (!dbOk && !emailOk) {
       setStatus('error')
-      setErrorText('Could not reach the Hono API server.')
+      setFeedback('Could not send message. Please try again later.')
+      return
     }
+
+    setStatus('sent')
+    if (dbOk && emailOk) {
+      setFeedback('Sent via EmailJS and saved to Admin Inbox (PostgreSQL).')
+    } else if (emailOk) {
+      setFeedback('Sent via EmailJS.')
+    } else {
+      setFeedback('Saved to Admin Inbox (PostgreSQL).')
+    }
+
+    setName('')
+    setEmail('')
+    setSubject('')
+    setMessage('')
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex h-full w-full flex-col bg-ub-gedit-dark text-sm">
       <div className="flex items-center justify-between border-b border-white/10 bg-ub-gedit-darker px-4 py-2">
-        <span className="font-mono text-xs text-sky-300">Send a Message to {PROFILE.fullName}</span>
+        <span className="font-mono text-xs text-sky-300">Send a Message to {profile.fullName}</span>
         <Button type="submit" size="sm" disabled={status === 'sending'}>
           {status === 'sending' ? 'Sending...' : 'Send'}
         </Button>
@@ -77,10 +102,8 @@ export function ContactApp() {
           className="flex-1 resize-none rounded bg-ub-gedit-light/40 p-3 text-foreground placeholder:text-sky-200/50 focus:outline-none focus:ring-1 focus:ring-ub-orange"
         />
 
-        {status === 'sent' ? (
-          <p className="text-xs text-emerald-400">Message saved to PostgreSQL via Hono API.</p>
-        ) : null}
-        {status === 'error' ? <p className="text-xs text-red-400">{errorText}</p> : null}
+        {status === 'sent' ? <p className="text-xs text-emerald-400">{feedback}</p> : null}
+        {status === 'error' ? <p className="text-xs text-red-400">{feedback}</p> : null}
       </div>
     </form>
   )
