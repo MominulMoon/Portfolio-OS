@@ -1,14 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
+import { LogOut, ShieldCheck } from 'lucide-react'
+import { CalendarPopover } from '@/components/ubuntu/CalendarPopover'
 import { useDesktop } from '@/state/desktop-store'
 
 export function TopBar() {
-  const { brightness, setBrightness, volume, setVolume, openApp, shutDown, setAllAppsOpen, allAppsOpen } =
-    useDesktop()
+  const {
+    authMode,
+    logout,
+    brightness,
+    setBrightness,
+    volume,
+    setVolume,
+    openApp,
+    shutDown,
+    setAllAppsOpen,
+    allAppsOpen,
+  } = useDesktop()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [calendarOpen, setCalendarOpen] = useState(false)
   const [clock, setClock] = useState(() => formatClock(new Date()))
   const menuRef = useRef<HTMLDivElement>(null)
+  const calendarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(formatClock(new Date())), 15_000)
@@ -20,6 +34,9 @@ export function TopBar() {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setMenuOpen(false)
       }
+      if (calendarRef.current && !calendarRef.current.contains(event.target as Node)) {
+        setCalendarOpen(false)
+      }
     }
     document.addEventListener('mousedown', handleOutsideClick)
     return () => document.removeEventListener('mousedown', handleOutsideClick)
@@ -27,20 +44,50 @@ export function TopBar() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 flex h-7 items-center justify-between bg-ub-grey/80 px-2 text-xs text-foreground shadow-md backdrop-blur-xl select-none">
-      <button
-        type="button"
-        onClick={() => setAllAppsOpen(!allAppsOpen)}
-        className="h-full border-b-2 border-transparent px-2.5 font-medium transition hover:border-ub-orange cursor-pointer"
-      >
-        Activities
-      </button>
+      <div className="flex h-full items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setAllAppsOpen(!allAppsOpen)}
+          className="h-full border-b-2 border-transparent px-2.5 font-medium transition hover:border-ub-orange cursor-pointer"
+        >
+          Activities
+        </button>
+        {authMode === 'admin' ? (
+          <button
+            type="button"
+            onClick={() => openApp('admin')}
+            className="inline-flex items-center gap-1 rounded-full bg-ub-orange/20 px-2 py-0.5 text-[10px] font-semibold text-orange-200 border border-ub-orange/40 hover:bg-ub-orange/30 cursor-pointer"
+          >
+            <ShieldCheck className="size-3" />
+            Admin
+          </button>
+        ) : null}
+      </div>
 
-      <div className="font-medium tracking-wide">{clock}</div>
+      <div ref={calendarRef} className="relative h-full">
+        <button
+          type="button"
+          onClick={() => {
+            setCalendarOpen((prev) => !prev)
+            setMenuOpen(false)
+          }}
+          className={`h-full border-b-2 px-3 font-medium tracking-wide transition cursor-pointer ${
+            calendarOpen ? 'border-ub-orange text-white' : 'border-transparent hover:border-white/30'
+          }`}
+        >
+          {clock}
+        </button>
+
+        <AnimatePresence>{calendarOpen ? <CalendarPopover /> : null}</AnimatePresence>
+      </div>
 
       <div ref={menuRef} className="relative h-full">
         <button
           type="button"
-          onClick={() => setMenuOpen((prev) => !prev)}
+          onClick={() => {
+            setMenuOpen((prev) => !prev)
+            setCalendarOpen(false)
+          }}
           className={`flex h-full items-center gap-2.5 border-b-2 px-2.5 transition cursor-pointer ${
             menuOpen ? 'border-ub-orange' : 'border-transparent hover:border-white/30'
           }`}
@@ -135,6 +182,18 @@ export function TopBar() {
                   />
                   <span>Lock</span>
                 </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    logout()
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-white/10 cursor-pointer"
+                >
+                  <LogOut className="size-4" />
+                  <span>Switch User / Log Out</span>
+                </button>
 
                 <button
                   type="button"
