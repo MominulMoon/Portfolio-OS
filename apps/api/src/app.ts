@@ -19,7 +19,12 @@ app.use('*', logger())
 app.use(
   '/api/*',
   cors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+    origin: (origin) => {
+      if (!origin) return '*'
+      if (process.env.CORS_ORIGIN && origin === process.env.CORS_ORIGIN) return origin
+      if (origin.endsWith('.vercel.app') || origin.startsWith('http://localhost:')) return origin
+      return process.env.CORS_ORIGIN ?? origin
+    },
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   }),
 )

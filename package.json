@@ -12,5 +12,8 @@
     "db:migrate": "pnpm --filter @portfolio/api db:migrate",
     "db:push": "pnpm --filter @portfolio/api db:push",
     "db:studio": "pnpm --filter @portfolio/api db:studio"
+  },
+  "dependencies": {
+    "hono": "^4.7.0"
   }
 }
