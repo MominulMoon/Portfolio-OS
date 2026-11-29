@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { applyColorTheme } from '@/config/themes'
 
 export interface CustomFolder {
   id: string
@@ -8,6 +9,8 @@ export interface CustomFolder {
 interface DesktopContextValue {
   wallpaper: string
   setWallpaper: (id: string) => void
+  themeId: string
+  setThemeId: (id: string) => void
   brightness: number
   setBrightness: (value: number) => void
   volume: number
@@ -35,6 +38,9 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const [wallpaper, setWallpaperState] = useState(
     () => localStorage.getItem('ub-wallpaper') ?? 'wall-2',
   )
+  const [themeId, setThemeIdState] = useState(
+    () => localStorage.getItem('ub-theme') ?? 'ubuntu-orange',
+  )
   const [brightness, setBrightness] = useState(100)
   const [volume, setVolume] = useState(75)
   const [isBooting, setIsBooting] = useState(() => !sessionStorage.getItem('ub-booted'))
@@ -53,6 +59,10 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   })
 
   useEffect(() => {
+    applyColorTheme(themeId)
+  }, [themeId])
+
+  useEffect(() => {
     if (!isBooting) return
     const timer = window.setTimeout(() => {
       setIsBooting(false)
@@ -64,6 +74,11 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   function setWallpaper(id: string) {
     setWallpaperState(id)
     localStorage.setItem('ub-wallpaper', id)
+  }
+
+  function setThemeId(id: string) {
+    setThemeIdState(id)
+    localStorage.setItem('ub-theme', id)
   }
 
   function openApp(id: string) {
@@ -117,6 +132,8 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       value={{
         wallpaper,
         setWallpaper,
+        themeId,
+        setThemeId,
         brightness,
         setBrightness,
         volume,
