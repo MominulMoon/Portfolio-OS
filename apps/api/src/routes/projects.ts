@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
-import { desc, eq } from 'drizzle-orm'
+import { asc, desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/index.js'
 import { projects } from '../db/schema.js'
@@ -10,22 +10,42 @@ const createProjectSchema = z.object({
   slug: z.string().min(2).max(80),
   title: z.string().min(2).max(120),
   summary: z.string().min(5).max(600),
-  imageUrl: z.string().optional(),
+  imageUrl: z.string().max(1_500_000).optional(),
   techStack: z.array(z.string()).default([]),
   repoUrl: z.string().url().optional(),
   liveUrl: z.string().url().optional(),
   featured: z.boolean().default(false),
 })
 
+const reorderSchema = z.object({
+  orderedIds: z.array(z.number().int().positive()).min(1),
+})
+
 export const projectsRoute = new Hono()
   .get('/', async (c) => {
-    const items = await db.select().from(projects).orderBy(desc(projects.createdAt))
+    const items = await db
+      .select()
+      .from(projects)
+      .orderBy(asc(projects.displayOrder), desc(projects.createdAt))
     return c.json({ projects: items })
   })
   .post('/', requireAdmin, zValidator('json', createProjectSchema), async (c) => {
     const data = c.req.valid('json')
-    const [created] = await db.insert(projects).values(data).returning()
+    const existing = await db.select({ id: projects.id }).from(projects)
+    const [created] = await db
+      .insert(projects)
+      .values({ ...data, displayOrder: existing.length })
+      .returning()
     return c.json({ project: created }, 201)
+  })
+  .put('/reorder', requireAdmin, zValidator('json', reorderSchema), async (c) => {
+    const { orderedIds } = c.req.valid('json')
+    await Promise.all(
+      orderedIds.map((id, index) =>
+        db.update(projects).set({ displayOrder: index }).where(eq(projects.id, id)),
+      ),
+    )
+    return c.json({ ok: true })
   })
   .delete('/:id', requireAdmin, async (c) => {
     const id = Number(c.req.param('id'))

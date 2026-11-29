@@ -1,4 +1,4 @@
-import { boolean, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
 
 export const projects = pgTable('projects', {
   id: serial('id').primaryKey(),
@@ -10,6 +10,7 @@ export const projects = pgTable('projects', {
   repoUrl: text('repo_url'),
   liveUrl: text('live_url'),
   featured: boolean('featured').notNull().default(false),
+  displayOrder: integer('display_order').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 

@@ -1,21 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { BarChart3, FolderPlus, Inbox, MessageSquare, RotateCcw, Save, Trash2, UserCog } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { BarChart3, FolderPlus, Inbox, MessageSquare, RotateCcw, Save, UserCog } from 'lucide-react'
 import {
   AdminAnalyticsPanel,
   AdminGuestbookPanel,
   AdminInboxPanel,
 } from '@/components/apps/AdminPanels'
+import { AdminProjectsPanel } from '@/components/apps/AdminProjectsPanel'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useDesktop } from '@/state/desktop-store'
 
-interface DbProjectRow {
-  id: number
-  slug: string
-  title: string
-  summary: string
-  techStack: string[]
-}
+type AdminTab = 'projects' | 'profile' | 'inbox' | 'guestbook' | 'analytics'
 
 export function AdminApp() {
   const {
@@ -27,21 +22,11 @@ export function AdminApp() {
     resetIconPositions,
   } = useDesktop()
 
-  const [tab, setTab] = useState<'projects' | 'profile' | 'inbox' | 'guestbook' | 'analytics'>('projects')
-  const [dbProjects, setDbProjects] = useState<DbProjectRow[]>([])
+  const [tab, setTab] = useState<AdminTab>('projects')
   const [statusMsg, setStatusMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
-
-  // Project form
-  const [title, setTitle] = useState('')
-  const [summary, setSummary] = useState('')
-  const [techInput, setTechInput] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
-  const [repoUrl, setRepoUrl] = useState('')
-  const [liveUrl, setLiveUrl] = useState('')
   const [saving, setSaving] = useState(false)
 
-  // Profile form
   const [fullName, setFullName] = useState(profile.fullName)
   const [role, setRole] = useState(profile.role)
   const [location, setLocation] = useState(profile.location)
@@ -52,21 +37,6 @@ export function AdminApp() {
   const [codeforcesUrl, setCodeforcesUrl] = useState(profile.codeforcesUrl)
   const [bioText, setBioText] = useState(profile.bio.join('\n\n'))
 
-  async function loadDbProjects() {
-    try {
-      const res = await api.api.projects.$get()
-      if (!res.ok) return
-      const data = await res.json()
-      setDbProjects(data.projects)
-    } catch {
-      // ignore if offline
-    }
-  }
-
-  useEffect(() => {
-    void loadDbProjects()
-  }, [])
-
   if (authMode !== 'admin' || !adminToken) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
@@ -75,77 +45,9 @@ export function AdminApp() {
     )
   }
 
-  async function handleAddProject(event: FormEvent) {
-    event.preventDefault()
-    setStatusMsg('')
-    setErrorMsg('')
-    setSaving(true)
-
-    const slug = `${title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '')}-${Date.now().toString().slice(-4)}`
-
-    const techStack = techInput
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-
-    try {
-      const res = await api.api.projects.$post(
-        {
-          json: {
-            slug,
-            title,
-            summary,
-            techStack,
-            ...(imageUrl.trim() ? { imageUrl: imageUrl.trim() } : {}),
-            ...(repoUrl.trim() ? { repoUrl: repoUrl.trim() } : {}),
-            ...(liveUrl.trim() ? { liveUrl: liveUrl.trim() } : {}),
-            featured: true,
-          },
-        },
-        { headers: { Authorization: `Bearer ${adminToken}` } },
-      )
-
-      if (!res.ok) {
-        setErrorMsg('Failed to upload project. Verify Postgres connection and URLs.')
-        return
-      }
-
-      setTitle('')
-      setSummary('')
-      setTechInput('')
-      setImageUrl('')
-      setRepoUrl('')
-      setLiveUrl('')
-      setStatusMsg('Project uploaded to PostgreSQL.')
-      bumpProjectsVersion()
-      await loadDbProjects()
-    } catch {
-      setErrorMsg('Could not reach the Hono API server.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function handleDeleteProject(id: number) {
-    if (!adminToken) return
-    setStatusMsg('')
-    setErrorMsg('')
-    const res = await api.api.projects[':id'].$delete(
-      { param: { id: String(id) } },
-      { headers: { Authorization: `Bearer ${adminToken}` } },
-    )
-    if (res.ok) {
-      setStatusMsg('Project deleted from PostgreSQL.')
-      bumpProjectsVersion()
-      await loadDbProjects()
-    }
-  }
-
   async function handleSaveProfile(event: FormEvent) {
     event.preventDefault()
+    if (!adminToken) return
     setStatusMsg('')
     setErrorMsg('')
     setSaving(true)
@@ -197,79 +99,34 @@ export function AdminApp() {
     }
   }
 
+  const navItems: Array<{ id: AdminTab; label: string; icon: typeof FolderPlus }> = [
+    { id: 'projects', label: 'Upload Project', icon: FolderPlus },
+    { id: 'profile', label: 'Update Info', icon: UserCog },
+    { id: 'inbox', label: 'Contact Inbox', icon: Inbox },
+    { id: 'guestbook', label: 'Guestbook', icon: MessageSquare },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  ]
+
   return (
     <div className="flex h-full w-full flex-col sm:flex-row bg-[#1a1a1c] text-foreground">
-      <nav className="flex sm:w-48 shrink-0 flex-row sm:flex-col border-b sm:border-b-0 sm:border-r border-white/10 bg-[#222225] p-2 gap-1">
-        <button
-          type="button"
-          onClick={() => {
-            setTab('projects')
-            setStatusMsg('')
-            setErrorMsg('')
-          }}
-          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
-            tab === 'projects' ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
-          }`}
-        >
-          <FolderPlus className="size-4" />
-          Upload Project
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('profile')
-            setStatusMsg('')
-            setErrorMsg('')
-          }}
-          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
-            tab === 'profile' ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
-          }`}
-        >
-          <UserCog className="size-4" />
-          Update Info
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('inbox')
-            setStatusMsg('')
-            setErrorMsg('')
-          }}
-          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
-            tab === 'inbox' ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
-          }`}
-        >
-          <Inbox className="size-4" />
-          Contact Inbox
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('guestbook')
-            setStatusMsg('')
-            setErrorMsg('')
-          }}
-          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
-            tab === 'guestbook' ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
-          }`}
-        >
-          <MessageSquare className="size-4" />
-          Guestbook
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('analytics')
-            setStatusMsg('')
-            setErrorMsg('')
-          }}
-          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
-            tab === 'analytics' ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
-          }`}
-        >
-          <BarChart3 className="size-4" />
-          Analytics
-        </button>
+      <nav className="flex sm:w-48 shrink-0 flex-row sm:flex-col overflow-x-auto border-b sm:border-b-0 sm:border-r border-white/10 bg-[#222225] p-2 gap-1">
+        {navItems.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              setTab(id)
+              setStatusMsg('')
+              setErrorMsg('')
+            }}
+            className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium cursor-pointer ${
+              tab === id ? 'bg-ub-orange text-white' : 'text-foreground/80 hover:bg-white/5'
+            }`}
+          >
+            <Icon className="size-4" />
+            {label}
+          </button>
+        ))}
 
         <div className="mt-auto hidden sm:block border-t border-white/10 pt-2">
           <Button
@@ -286,98 +143,24 @@ export function AdminApp() {
       </nav>
 
       <div className="window-scroll flex-1 overflow-y-auto p-5">
-        {statusMsg ? (
-          <p className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-            {statusMsg}
-          </p>
-        ) : null}
-        {errorMsg ? (
-          <p className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-            {errorMsg}
-          </p>
-        ) : null}
-
         {tab === 'projects' ? (
-          <div className="mx-auto max-w-xl space-y-6">
-            <form onSubmit={handleAddProject} className="space-y-3 rounded-xl border border-white/10 bg-black/25 p-4">
-              <h2 className="text-sm font-semibold text-white">Add New Project</h2>
-              <input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Project title"
-                className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white focus:border-ub-orange focus:outline-none"
-              />
-              <textarea
-                required
-                rows={3}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                placeholder="Short project description"
-                className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white focus:border-ub-orange focus:outline-none"
-              />
-              <input
-                value={techInput}
-                onChange={(e) => setTechInput(e.target.value)}
-                placeholder="Tech stack (comma separated, e.g. React, Hono, Postgres)"
-                className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white focus:border-ub-orange focus:outline-none"
-              />
-              <input
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Image URL (e.g. /images/projects/Portfolio0.png or https://...)"
-                className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white focus:border-ub-orange focus:outline-none"
-              />
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  type="url"
-                  value={repoUrl}
-                  onChange={(e) => setRepoUrl(e.target.value)}
-                  placeholder="GitHub Repo URL"
-                  className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white focus:border-ub-orange focus:outline-none"
-                />
-                <input
-                  type="url"
-                  value={liveUrl}
-                  onChange={(e) => setLiveUrl(e.target.value)}
-                  placeholder="Live Demo URL (optional)"
-                  className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white focus:border-ub-orange focus:outline-none"
-                />
-              </div>
-              <Button type="submit" size="sm" disabled={saving}>
-                <Save className="size-3.5" />
-                {saving ? 'Uploading...' : 'Upload Project'}
-              </Button>
-            </form>
-
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Database Projects ({dbProjects.length})
-              </h3>
-              {dbProjects.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="flex items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs"
-                >
-                  <div>
-                    <div className="font-semibold text-white">{proj.title}</div>
-                    <div className="text-[11px] text-muted-foreground">{proj.techStack.join(', ')}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteProject(proj.id)}
-                    className="rounded p-1.5 text-muted-foreground hover:bg-red-500/15 hover:text-red-400 cursor-pointer"
-                    title="Delete project"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+          <AdminProjectsPanel token={adminToken} onChanged={bumpProjectsVersion} />
         ) : tab === 'profile' ? (
-          <form onSubmit={handleSaveProfile} className="mx-auto max-w-xl space-y-3 rounded-xl border border-white/10 bg-black/25 p-4">
+          <form
+            onSubmit={handleSaveProfile}
+            className="mx-auto max-w-xl space-y-3 rounded-xl border border-white/10 bg-black/25 p-4"
+          >
             <h2 className="text-sm font-semibold text-white">Update Portfolio Profile</h2>
+            {statusMsg ? (
+              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                {statusMsg}
+              </p>
+            ) : null}
+            {errorMsg ? (
+              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                {errorMsg}
+              </p>
+            ) : null}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input
                 required
