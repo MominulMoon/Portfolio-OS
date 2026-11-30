@@ -20,7 +20,7 @@ export function TiptapMarkdown({ content, className = '' }: TiptapMarkdownProps)
 
   useEffect(() => {
     if (editor && html) {
-      editor.commands.setContent(html)
+      editor.commands.setContent(html, { emitUpdate: false })
     }
   }, [editor, html])
 

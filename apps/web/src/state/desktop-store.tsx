@@ -103,6 +103,17 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   }, [isBooting])
 
   useEffect(() => {
+    if (authMode !== 'admin' || !adminToken) return
+    api.api.auth.me
+      .$get({}, { headers: { Authorization: `Bearer ${adminToken}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && !data.isAdmin) logout()
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
     api.api.profile
       .$get()
       .then((res) => (res.ok ? res.json() : null))
@@ -178,10 +189,12 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
 
   function persistLayout(nextPositions: Record<string, IconPosition>) {
     if (authMode !== 'admin' || !adminToken) return
-    void api.api.desktop.layout.$put(
-      { json: { positions: nextPositions } },
-      { headers: { Authorization: `Bearer ${adminToken}` } },
-    )
+    void api.api.desktop.layout
+      .$put(
+        { json: { positions: nextPositions } },
+        { headers: { Authorization: `Bearer ${adminToken}` } },
+      )
+      .catch(() => {})
   }
 
   function updateIconPosition(id: string, pos: IconPosition) {

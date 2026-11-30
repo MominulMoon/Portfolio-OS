@@ -37,8 +37,16 @@ export function MotionApp() {
   const [loading, setLoading] = useState(true)
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
   const saveTimerRef = useRef<number | null>(null)
+  const activeIdRef = useRef<number | null>(null)
 
   const activePage = pages.find((p) => p.id === activeId) ?? pages[0] ?? null
+  activeIdRef.current = activePage?.id ?? null
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
+    }
+  }, [])
 
   async function fetchPages() {
     setLoading(true)
@@ -67,11 +75,14 @@ export function MotionApp() {
     setSaveState('saving')
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
     saveTimerRef.current = window.setTimeout(async () => {
-      await api.api.motion[':id'].$put(
-        { param: { id: String(pageId) }, json: patch },
-        { headers: { Authorization: `Bearer ${adminToken}` } },
-      )
-      setSaveState('saved')
+      try {
+        await api.api.motion[':id'].$put(
+          { param: { id: String(pageId) }, json: patch },
+          { headers: { Authorization: `Bearer ${adminToken}` } },
+        )
+      } finally {
+        setSaveState('saved')
+      }
     }, 450)
   }
 
@@ -81,10 +92,11 @@ export function MotionApp() {
     editable: isAdmin,
     immediatelyRender: false,
     onUpdate: ({ editor: ed }) => {
-      if (!isAdmin || !activePage) return
+      const currentId = activeIdRef.current
+      if (!isAdmin || !currentId) return
       const html = ed.getHTML()
-      setPages((prev) => prev.map((p) => (p.id === activePage.id ? { ...p, content: html } : p)))
-      scheduleSave(activePage.id, { content: html })
+      setPages((prev) => prev.map((p) => (p.id === currentId ? { ...p, content: html } : p)))
+      scheduleSave(currentId, { content: html })
     },
   })
 
@@ -95,7 +107,7 @@ export function MotionApp() {
 
   useEffect(() => {
     if (editor && activePage && editor.getHTML() !== activePage.content) {
-      editor.commands.setContent(activePage.content)
+      editor.commands.setContent(activePage.content, { emitUpdate: false })
     }
   }, [activePage?.id, editor])
 

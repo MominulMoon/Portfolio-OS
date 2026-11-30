@@ -40,11 +40,11 @@ export const projectsRoute = new Hono()
   })
   .put('/reorder', requireAdmin, zValidator('json', reorderSchema), async (c) => {
     const { orderedIds } = c.req.valid('json')
-    await Promise.all(
-      orderedIds.map((id, index) =>
-        db.update(projects).set({ displayOrder: index }).where(eq(projects.id, id)),
-      ),
-    )
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < orderedIds.length; i += 1) {
+        await tx.update(projects).set({ displayOrder: i }).where(eq(projects.id, orderedIds[i]))
+      }
+    })
     return c.json({ ok: true })
   })
   .delete('/:id', requireAdmin, async (c) => {

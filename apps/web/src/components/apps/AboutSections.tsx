@@ -262,16 +262,17 @@ export function AboutProjectsSection({ projects }: { projects: ProjectItem[] }) 
 }
 
 export function AboutResumeSection() {
+  const { profile } = useDesktop()
   return (
     <div className="mx-auto flex h-full max-w-3xl flex-col space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold text-white">Resume / CV</h2>
-          <p className="text-xs text-muted-foreground">{PROFILE.fullName}</p>
+          <p className="text-xs text-muted-foreground">{profile.fullName}</p>
         </div>
-        {PROFILE.resumeUrl ? (
+        {profile.resumeUrl ? (
           <Button asChild size="sm">
-            <a href={PROFILE.resumeUrl} download="MD-Moon-Babu-CV.pdf">
+            <a href={profile.resumeUrl} download="MD-Moon-Babu-CV.pdf">
               <Download className="size-3.5" />
               Download CV
             </a>
@@ -279,9 +280,9 @@ export function AboutResumeSection() {
         ) : null}
       </div>
 
-      {PROFILE.resumeUrl ? (
+      {profile.resumeUrl ? (
         <iframe
-          src={PROFILE.resumeUrl}
+          src={profile.resumeUrl}
           title="Resume"
           className="min-h-[420px] flex-1 w-full rounded-xl border border-white/15 bg-white"
         />

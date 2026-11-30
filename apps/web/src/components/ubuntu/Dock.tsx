@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AnimatePresence,
   motion,
@@ -25,8 +25,15 @@ interface DockItemProps {
 
 function DockItem({ mouseX, title, icon, isOpen = false, isFocused = false, onClick }: DockItemProps) {
   const ref = useRef<HTMLButtonElement>(null)
+  const bounceTimerRef = useRef<number | null>(null)
   const [hovered, setHovered] = useState(false)
   const [bouncing, setBouncing] = useState(false)
+
+  useEffect(() => {
+    return () => {
+      if (bounceTimerRef.current) window.clearTimeout(bounceTimerRef.current)
+    }
+  }, [])
 
   const distance = useTransform(mouseX, (val) => {
     const bounds = ref.current?.getBoundingClientRect()
@@ -40,7 +47,8 @@ function DockItem({ mouseX, title, icon, isOpen = false, isFocused = false, onCl
   function handleClick() {
     setBouncing(true)
     onClick()
-    window.setTimeout(() => setBouncing(false), 520)
+    if (bounceTimerRef.current) window.clearTimeout(bounceTimerRef.current)
+    bounceTimerRef.current = window.setTimeout(() => setBouncing(false), 520)
   }
 
   return (
