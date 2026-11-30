@@ -1,4 +1,11 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import {
+  autocompleteInput,
+  createInitialShell,
+  formatPromptPath,
+  runVfsCommand,
+  type ShellState,
+} from '@/components/apps/terminal-vfs'
 import { PROFILE } from '@/config/profile'
 import { COLOR_THEMES } from '@/config/themes'
 import { api } from '@/lib/api'
@@ -10,18 +17,16 @@ interface TerminalLine {
   output: string
 }
 
-const VIRTUAL_FILES: Record<string, string> = {
-  'about.txt': `${PROFILE.fullName} — ${PROFILE.role}\n${PROFILE.bio.join('\n')}`,
-  'skills.txt': [...PROFILE.languagesAndTools, ...PROFILE.frameworksAndLibraries].join(', '),
-  'contact.txt': `Email: ${PROFILE.email}\nGitHub: ${PROFILE.githubUrl}`,
-}
+const PORTFOLIO_CMDS = ['ask', 'stats', 'guestbook', 'theme', 'open', 'whoami', 'projects', 'neofetch', 'history', 'clear', 'exit']
 
 export function TerminalApp() {
   const { closeApp, openApp, setThemeId, themeId, profile } = useDesktop()
+  const shellRef = useRef<ShellState>(createInitialShell())
+  const [cwdDisplay, setCwdDisplay] = useState('~')
   const [lines, setLines] = useState<TerminalLine[]>([
     {
       id: 1,
-      output: `Welcome to ${profile.fullName}'s Ubuntu Terminal. Type "help" for commands (try: ask, stats, guestbook, theme).`,
+      output: `Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-portfolio x86_64)\nType "help" for commands, Tab to autocomplete.`,
     },
   ])
   const [input, setInput] = useState('')
@@ -30,15 +35,11 @@ export function TerminalApp() {
   const [historyIdx, setHistoryIdx] = useState(-1)
   const bottomRef = useRef<HTMLDivElement>(null)
 
-  const promptLabel = `${PROFILE.username}@${PROFILE.hostname}:~$`
-
-  function scrollToBottom() {
-    window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 20)
-  }
+  const promptLabel = `${PROFILE.username}@${PROFILE.hostname}:${cwdDisplay}$`
 
   function appendLine(prompt: string | undefined, output: string) {
     setLines((prev) => [...prev, { id: Date.now() + Math.random(), prompt, output }])
-    scrollToBottom()
+    window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 20)
   }
 
   async function runCommand(raw: string) {
@@ -60,22 +61,25 @@ export function TerminalApp() {
       closeApp('terminal')
       return
     }
+    if (cmd === 'history') {
+      appendLine(fullPrompt, [...history].reverse().map((h, i) => `${i + 1}  ${h}`).join('\n') || '(empty)')
+      return
+    }
+
+    const vfsOut = runVfsCommand(shellRef.current, trimmed)
+    if (vfsOut !== null) {
+      setCwdDisplay(formatPromptPath(shellRef.current.cwd))
+      appendLine(fullPrompt, vfsOut)
+      return
+    }
 
     if (cmd === 'ask') {
-      if (!arg) {
-        appendLine(fullPrompt, 'Usage: ask <question about Moon>')
-        return
-      }
+      if (!arg) return appendLine(fullPrompt, 'Usage: ask <question about Moon>')
       setBusy(true)
       appendLine(fullPrompt, 'Querying M...')
       try {
         const res = await api.api.chat.$post({ json: { message: arg } })
-        if (!res.ok) {
-          appendLine(undefined, 'Error: M could not answer right now.')
-        } else {
-          const data = await res.json()
-          appendLine(undefined, data.reply)
-        }
+        appendLine(undefined, res.ok ? (await res.json()).reply : 'Error: M could not answer right now.')
       } catch {
         appendLine(undefined, 'Error: Could not reach /api/chat.')
       } finally {
@@ -94,7 +98,7 @@ export function TerminalApp() {
         } else {
           const data = await res.json()
           const cfLine = data.codeforces
-            ? `Codeforces (@${data.codeforces.handle}): Rating ${data.codeforces.rating} (max ${data.codeforces.maxRating}, ${data.codeforces.rank}) | Solved: ${data.codeforces.solvedCount} | Contests: ${data.codeforces.contests}`
+            ? `Codeforces (@${data.codeforces.handle}): Rating ${data.codeforces.rating} (max ${data.codeforces.maxRating}, ${data.codeforces.rank}) | Solved: ${data.codeforces.solvedCount}`
             : 'Codeforces: unavailable'
           const ghLine = data.github
             ? `GitHub (@${data.github.handle}): ${data.github.publicRepos} repos | ${data.github.stars} stars | ${data.github.followers} followers`
@@ -113,19 +117,15 @@ export function TerminalApp() {
       setBusy(true)
       try {
         const res = await api.api.guestbook.$get()
-        if (!res.ok) {
-          appendLine(fullPrompt, 'Could not load guestbook.')
-        } else {
+        if (!res.ok) appendLine(fullPrompt, 'Could not load guestbook.')
+        else {
           const data = await res.json()
-          if (data.entries.length === 0) {
-            appendLine(fullPrompt, 'Guestbook is empty. Open Guestbook to sign!')
-          } else {
-            const text = data.entries
-              .slice(0, 5)
-              .map((e) => `• ${e.author} (${e.role}): "${e.message}"`)
-              .join('\n')
-            appendLine(fullPrompt, text)
-          }
+          appendLine(
+            fullPrompt,
+            data.entries.length === 0
+              ? 'Guestbook is empty.'
+              : data.entries.slice(0, 5).map((e) => `• ${e.author} (${e.role}): "${e.message}"`).join('\n'),
+          )
         }
       } catch {
         appendLine(fullPrompt, 'Error: Could not reach /api/guestbook.')
@@ -137,17 +137,11 @@ export function TerminalApp() {
 
     if (cmd === 'theme') {
       const names = COLOR_THEMES.map((t) => `${t.id}${t.id === themeId ? ' (active)' : ''}`).join(', ')
-      if (!arg || arg === 'list') {
-        appendLine(fullPrompt, `Available themes: ${names}\nUsage: theme <id>`)
-        return
-      }
+      if (!arg || arg === 'list') return appendLine(fullPrompt, `Themes: ${names}\nUsage: theme <id>`)
       const match = COLOR_THEMES.find((t) => t.id === arg || t.name.toLowerCase() === arg.toLowerCase())
-      if (!match) {
-        appendLine(fullPrompt, `Theme "${arg}" not found. Available: ${names}`)
-        return
-      }
+      if (!match) return appendLine(fullPrompt, `Theme "${arg}" not found. Available: ${names}`)
       setThemeId(match.id)
-      appendLine(fullPrompt, `Switched OS theme to ${match.name} (${match.id}).`)
+      appendLine(fullPrompt, `Switched OS theme to ${match.name}.`)
       return
     }
 
@@ -155,23 +149,13 @@ export function TerminalApp() {
     switch (cmd) {
       case 'help':
         output = [
-          'Built-in commands:',
-          '  ask <question>    Ask M (Gemini AI) about Moon',
-          '  stats             Show live Codeforces & GitHub stats',
-          '  guestbook         Show recent guestbook signatures',
-          '  theme <id|list>   Switch OS color theme',
-          '  open <app>        Launch an app (about, moon-gpt, motion, stats, files, moon-kart, ...)',
-          '  whoami, ls, cat <file>, projects, neofetch, clear, exit',
+          'Filesystem: pwd, cd, ls, cat, mkdir, touch, rm [-r], echo [> file], tree, grep, uname [-a], date',
+          'Portfolio:  ask <q>, stats, guestbook, theme <id|list>, open <app>, projects, neofetch, whoami',
+          'Shell:      history, clear, exit  (Tab to autocomplete, Up/Down for history)',
         ].join('\n')
         break
       case 'whoami':
         output = `${profile.fullName} (${PROFILE.username}) — ${profile.role}`
-        break
-      case 'ls':
-        output = Object.keys(VIRTUAL_FILES).join('   ')
-        break
-      case 'cat':
-        output = VIRTUAL_FILES[arg] ?? `cat: ${arg || '(missing file)'}: No such file`
         break
       case 'projects':
         output = PROFILE.projects.map((p) => `• ${p.title} (${p.date}) — ${p.summary}`).join('\n')
@@ -180,11 +164,11 @@ export function TerminalApp() {
         output = [
           `${PROFILE.username}@${PROFILE.hostname}`,
           '----------------',
-          'OS: Ubuntu 24.04 Portfolio Edition',
+          'OS: Ubuntu 24.04.1 LTS (Portfolio Edition)',
+          'Kernel: 6.8.0-portfolio x86_64',
           'Stack: React 19 + TanStack Router + Tailwind v4 + Hono + Postgres',
           `Theme: ${themeId}`,
           `Role: ${profile.role}`,
-          `Location: ${profile.location}`,
         ].join('\n')
         break
       case 'open':
@@ -196,7 +180,7 @@ export function TerminalApp() {
         }
         break
       case 'sudo':
-        output = `Nice try, ${PROFILE.username} is not in the sudoers file. This incident will be reported.`
+        output = `${PROFILE.username} is not in the sudoers file. This incident will be reported.`
         break
       default:
         output = `bash: ${cmd}: command not found. Type "help" for available commands.`
@@ -213,6 +197,11 @@ export function TerminalApp() {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Tab') {
+      event.preventDefault()
+      setInput((prev) => autocompleteInput(shellRef.current, prev, PORTFOLIO_CMDS))
+      return
+    }
     if (event.key === 'ArrowUp' && history.length > 0) {
       event.preventDefault()
       const nextIdx = Math.min(historyIdx + 1, history.length - 1)
@@ -237,7 +226,7 @@ export function TerminalApp() {
         {lines.map((line) => (
           <div key={line.id} className="whitespace-pre-wrap break-words">
             {line.prompt ? <div className="text-emerald-400">{line.prompt}</div> : null}
-            <div className="text-foreground/90">{line.output}</div>
+            {line.output ? <div className="text-foreground/90">{line.output}</div> : null}
           </div>
         ))}
         <form onSubmit={handleSubmit} className="flex items-center gap-2">
