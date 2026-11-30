@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,9 @@ import { DesktopIcon } from '@/components/ubuntu/DesktopIcon'
 import { DesktopWindow } from '@/components/ubuntu/DesktopWindow'
 import { Dock } from '@/components/ubuntu/Dock'
 import { LoginScreen } from '@/components/ubuntu/LoginScreen'
+import { MobileShell } from '@/components/ubuntu/MobileShell'
 import { TopBar } from '@/components/ubuntu/TopBar'
+import { WindowSwitcher } from '@/components/ubuntu/WindowSwitcher'
 import { APPS, type AppDefinition } from '@/config/apps'
 import { PROFILE } from '@/config/profile'
 import { useDesktop } from '@/state/desktop-store'
@@ -27,8 +29,24 @@ function getDefaultIconPosition(index: number) {
   return { x: 16 + col * 92, y: 40 + row * 94 }
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const onChange = () => setIsMobile(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  return isMobile
+}
+
 function DesktopPage() {
   const { app: initialApp } = Route.useSearch()
+  const isMobile = useIsMobile()
   const {
     authMode,
     wallpaper,
@@ -38,17 +56,70 @@ function DesktopPage() {
     iconPositions,
     updateIconPosition,
     openApp,
+    focusApp,
+    setAllAppsOpen,
     addFolder,
   } = useDesktop()
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const [folderModalOpen, setFolderModalOpen] = useState(false)
   const [folderName, setFolderName] = useState('')
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [switcherIndex, setSwitcherIndex] = useState(0)
+
+  const openAppDefs = useMemo(
+    () =>
+      openWindows
+        .map((id) => APPS.find((item) => item.id === id))
+        .filter((item): item is AppDefinition => Boolean(item)),
+    [openWindows],
+  )
 
   useEffect(() => {
     if (initialApp && APPS.some((a) => a.id === initialApp && !a.externalUrl)) {
       openApp(initialApp)
     }
   }, [initialApp])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (authMode === 'unauthenticated') return
+
+      if (event.ctrlKey && event.altKey && event.key.toLowerCase() === 't') {
+        event.preventDefault()
+        openApp('terminal')
+        return
+      }
+
+      if (event.key === 'Escape') {
+        setAllAppsOpen(false)
+        setContextMenu(null)
+        setFolderModalOpen(false)
+        setSwitcherOpen(false)
+        return
+      }
+
+      if (((event.altKey && event.key === 'Tab') || (event.ctrlKey && event.key === '\\')) && openAppDefs.length > 0) {
+        event.preventDefault()
+        setSwitcherOpen(true)
+        setSwitcherIndex((prev) => (prev + 1) % openAppDefs.length)
+      }
+    }
+
+    function onKeyUp(event: KeyboardEvent) {
+      if (switcherOpen && (event.key === 'Alt' || event.key === 'Control')) {
+        const chosen = openAppDefs[switcherIndex]
+        if (chosen) focusApp(chosen.id)
+        setSwitcherOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+    }
+  }, [authMode, openAppDefs, switcherOpen, switcherIndex])
 
   const activeWallpaper = PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[1]
   const desktopApps = APPS.filter(
@@ -78,6 +149,18 @@ function DesktopPage() {
     addFolder(folderName)
     setFolderName('')
     setFolderModalOpen(false)
+  }
+
+  if (isMobile) {
+    return (
+      <div style={{ filter: `brightness(${brightness}%)` }} className="relative h-full w-full">
+        <MobileShell apps={APPS} wallpaperSrc={activeWallpaper.src} />
+        <AnimatePresence>
+          <LoginScreen />
+        </AnimatePresence>
+        <BootScreen />
+      </div>
+    )
   }
 
   return (
@@ -141,6 +224,16 @@ function DesktopPage() {
 
       <Dock apps={APPS} />
       <AllAppsOverlay apps={APPS} />
+
+      <WindowSwitcher
+        open={switcherOpen}
+        apps={openAppDefs}
+        selectedIndex={switcherIndex}
+        onSelect={(id) => {
+          focusApp(id)
+          setSwitcherOpen(false)
+        }}
+      />
 
       <DesktopContextMenu
         position={contextMenu}

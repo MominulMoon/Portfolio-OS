@@ -1,0 +1,16 @@
+{
+  "name": "MD Moon Babu — Ubuntu Portfolio OS",
+  "short_name": "Moon OS",
+  "description": "Interactive Ubuntu desktop portfolio built with React, TanStack Router, Hono, and PostgreSQL.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#e95420",
+  "icons": [
+    {
+      "src": "/themes/Yaru/status/cof_orange_hex.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
