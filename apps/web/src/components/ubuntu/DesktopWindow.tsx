@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Suspense, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { useDesktop } from '@/state/desktop-store'
 
@@ -196,7 +196,17 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
           </div>
         </div>
 
-        <div className="window-scroll relative flex-1 overflow-auto bg-[#1e1e1e]">{children}</div>
+        <div className="window-scroll relative flex-1 overflow-auto bg-[#1e1e1e]">
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                Loading {title}...
+              </div>
+            }
+          >
+            {children}
+          </Suspense>
+        </div>
 
         {/* Edge & corner resize handles */}
         <div

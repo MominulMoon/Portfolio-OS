@@ -1,21 +1,54 @@
-import type { ComponentType } from 'react'
-import { AboutApp } from '@/components/apps/AboutApp'
-import { AdminApp } from '@/components/apps/AdminApp'
-import { CalcApp } from '@/components/apps/CalcApp'
-import { ChromeApp } from '@/components/apps/ChromeApp'
-import { ContactApp } from '@/components/apps/ContactApp'
-import { FilesApp } from '@/components/apps/FilesApp'
-import { GuestbookApp } from '@/components/apps/GuestbookApp'
-import { MoonGptApp } from '@/components/apps/MoonGptApp'
-import { MoonKartApp } from '@/components/apps/MoonKartApp'
-import { MotionApp } from '@/components/apps/MotionApp'
-import { SettingsApp } from '@/components/apps/SettingsApp'
-import { SpotifyApp } from '@/components/apps/SpotifyApp'
-import { StatsApp } from '@/components/apps/StatsApp'
-import { TerminalApp } from '@/components/apps/TerminalApp'
-import { TrashApp } from '@/components/apps/TrashApp'
-import { VsCodeApp } from '@/components/apps/VsCodeApp'
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import { PROFILE } from '@/config/profile'
+
+const AboutApp = lazy(() =>
+  import('@/components/apps/AboutApp').then((m) => ({ default: m.AboutApp })),
+)
+const AdminApp = lazy(() =>
+  import('@/components/apps/AdminApp').then((m) => ({ default: m.AdminApp })),
+)
+const CalcApp = lazy(() =>
+  import('@/components/apps/CalcApp').then((m) => ({ default: m.CalcApp })),
+)
+const ChromeApp = lazy(() =>
+  import('@/components/apps/ChromeApp').then((m) => ({ default: m.ChromeApp })),
+)
+const ContactApp = lazy(() =>
+  import('@/components/apps/ContactApp').then((m) => ({ default: m.ContactApp })),
+)
+const FilesApp = lazy(() =>
+  import('@/components/apps/FilesApp').then((m) => ({ default: m.FilesApp })),
+)
+const GuestbookApp = lazy(() =>
+  import('@/components/apps/GuestbookApp').then((m) => ({ default: m.GuestbookApp })),
+)
+const MoonGptApp = lazy(() =>
+  import('@/components/apps/MoonGptApp').then((m) => ({ default: m.MoonGptApp })),
+)
+const MoonKartApp = lazy(() =>
+  import('@/components/apps/MoonKartApp').then((m) => ({ default: m.MoonKartApp })),
+)
+const MotionApp = lazy(() =>
+  import('@/components/apps/MotionApp').then((m) => ({ default: m.MotionApp })),
+)
+const SettingsApp = lazy(() =>
+  import('@/components/apps/SettingsApp').then((m) => ({ default: m.SettingsApp })),
+)
+const SpotifyApp = lazy(() =>
+  import('@/components/apps/SpotifyApp').then((m) => ({ default: m.SpotifyApp })),
+)
+const StatsApp = lazy(() =>
+  import('@/components/apps/StatsApp').then((m) => ({ default: m.StatsApp })),
+)
+const TerminalApp = lazy(() =>
+  import('@/components/apps/TerminalApp').then((m) => ({ default: m.TerminalApp })),
+)
+const TrashApp = lazy(() =>
+  import('@/components/apps/TrashApp').then((m) => ({ default: m.TrashApp })),
+)
+const VsCodeApp = lazy(() =>
+  import('@/components/apps/VsCodeApp').then((m) => ({ default: m.VsCodeApp })),
+)
 
 export interface AppDefinition {
   id: string
@@ -25,7 +58,7 @@ export interface AppDefinition {
   desktopShortcut: boolean
   adminOnly?: boolean
   externalUrl?: string
-  component?: ComponentType
+  component?: LazyExoticComponent<ComponentType>
 }
 
 export const APPS: AppDefinition[] = [
