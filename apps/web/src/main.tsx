@@ -15,6 +15,15 @@ declare module '@tanstack/react-router' {
   }
 }
 
+// Installable + offline: register the service worker in production builds only.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // offline support is a progressive enhancement — ignore registration failures
+    })
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider router={router} />
