@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { PROFILE, type ProfileConfig } from '@/config/profile'
 import { applyColorTheme } from '@/config/themes'
 import { api } from '@/lib/api'
+import { HOME_PARTS, makeDirectory, mutateShell } from '@/lib/vfs'
 
 export type AuthMode = 'unauthenticated' | 'guest' | 'admin'
 
@@ -10,9 +11,12 @@ export interface IconPosition {
   y: number
 }
 
-export interface CustomFolder {
+/** Parameters handed to an app when it is opened (e.g. a path for Files). */
+export interface AppLaunch {
   id: string
-  name: string
+  params: Record<string, unknown>
+  /** Increments on every launch so apps can react even when already open. */
+  nonce: number
 }
 
 interface DesktopContextValue {
@@ -45,9 +49,10 @@ interface DesktopContextValue {
   focusedWindowId: string | null
   allAppsOpen: boolean
   setAllAppsOpen: (open: boolean) => void
-  customFolders: CustomFolder[]
-  addFolder: (name: string) => void
-  openApp: (id: string) => void
+  /** The most recent launch request (params included) for any app. */
+  lastLaunch: AppLaunch | null
+  addFolder: (name: string) => { ok: boolean; error?: string }
+  openApp: (id: string, params?: Record<string, unknown>) => void
   closeApp: (id: string) => void
   minimizeApp: (id: string) => void
   focusApp: (id: string) => void
@@ -80,14 +85,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const [minimizedWindows, setMinimizedWindows] = useState<Record<string, boolean>>({})
   const [focusedWindowId, setFocusedWindowId] = useState<string | null>('moon-gpt')
   const [allAppsOpen, setAllAppsOpen] = useState(false)
-  const [customFolders, setCustomFolders] = useState<CustomFolder[]>(() => {
-    try {
-      const saved = localStorage.getItem('ub-folders')
-      return saved ? (JSON.parse(saved) as CustomFolder[]) : []
-    } catch {
-      return []
-    }
-  })
+  const [lastLaunch, setLastLaunch] = useState<AppLaunch | null>(null)
 
   useEffect(() => {
     applyColorTheme(themeId)
@@ -220,11 +218,12 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('ub-theme', id)
   }
 
-  function openApp(id: string) {
+  function openApp(id: string, params: Record<string, unknown> = {}) {
     setAllAppsOpen(false)
     setOpenWindows((prev) => (prev.includes(id) ? prev : [...prev, id]))
     setMinimizedWindows((prev) => ({ ...prev, [id]: false }))
     setFocusedWindowId(id)
+    setLastLaunch((prev) => ({ id, params, nonce: (prev?.nonce ?? 0) + 1 }))
     void api.api.analytics.event.$post({ json: { eventType: 'app_open', target: id } }).catch(() => {})
   }
 
@@ -248,14 +247,11 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     setFocusedWindowId(id)
   }
 
+  /** Create a folder on the desktop (~/Desktop) inside the shared virtual filesystem. */
   function addFolder(name: string) {
-    const trimmed = name.trim()
-    if (!trimmed) return
-    setCustomFolders((prev) => {
-      const next = [...prev, { id: `folder-${Date.now()}`, name: trimmed }]
-      localStorage.setItem('ub-folders', JSON.stringify(next))
-      return next
-    })
+    const trimmed = name.trim().replace(/[\\/:*?"<>|]/g, '')
+    if (!trimmed) return { ok: false, error: 'Please enter a folder name.' }
+    return mutateShell((shell) => makeDirectory(shell, [...HOME_PARTS, 'Desktop', trimmed]))
   }
 
   function shutDown() {
@@ -299,7 +295,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
         focusedWindowId,
         allAppsOpen,
         setAllAppsOpen,
-        customFolders,
+        lastLaunch,
         addFolder,
         openApp,
         closeApp,

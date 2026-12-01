@@ -1,11 +1,12 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
   autocompleteInput,
-  createInitialShell,
+  commitShell,
   formatPromptPath,
   runVfsCommand,
-  type ShellState,
-} from '@/components/apps/terminal-vfs'
+  useShell,
+} from '@/lib/vfs'
+import { APPS } from '@/config/apps'
 import { PROFILE } from '@/config/profile'
 import { COLOR_THEMES } from '@/config/themes'
 import { api } from '@/lib/api'
@@ -17,25 +18,56 @@ interface TerminalLine {
   output: string
 }
 
+const SCROLLBACK_KEY = 'ub-terminal-scrollback-v1'
+const SCROLLBACK_LIMIT = 200
+
 const PORTFOLIO_CMDS = ['ask', 'stats', 'guestbook', 'theme', 'open', 'whoami', 'projects', 'neofetch', 'history', 'clear', 'exit']
 
+const BANNER = 'Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-portfolio x86_64)\nType "help" for commands, Tab to autocomplete.'
+
+function loadScrollback(): TerminalLine[] {
+  try {
+    const raw = window.localStorage.getItem(SCROLLBACK_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter(
+        (line): line is TerminalLine =>
+          Boolean(line) &&
+          typeof (line as TerminalLine).id === 'number' &&
+          typeof (line as TerminalLine).output === 'string',
+      )
+      .slice(-SCROLLBACK_LIMIT)
+  } catch {
+    return []
+  }
+}
+
 export function TerminalApp() {
-  const { closeApp, openApp, setThemeId, themeId, profile } = useDesktop()
-  const shellRef = useRef<ShellState>(createInitialShell())
-  const [cwdDisplay, setCwdDisplay] = useState('~')
-  const [lines, setLines] = useState<TerminalLine[]>([
-    {
-      id: 1,
-      output: `Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-portfolio x86_64)\nType "help" for commands, Tab to autocomplete.`,
-    },
-  ])
+  const { closeApp, openApp, setThemeId, themeId, profile, authMode } = useDesktop()
+  const shell = useShell()
+  const [lines, setLines] = useState<TerminalLine[]>(() => {
+    const saved = loadScrollback()
+    return saved.length > 0 ? saved : [{ id: 1, output: BANNER }]
+  })
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [history, setHistory] = useState<string[]>([])
   const [historyIdx, setHistoryIdx] = useState(-1)
   const bottomRef = useRef<HTMLDivElement>(null)
 
+  const cwdDisplay = formatPromptPath(shell.cwd)
   const promptLabel = `${PROFILE.username}@${PROFILE.hostname}:${cwdDisplay}$`
+
+  // Keep the scrollback (and with it the shell's output) across window closes and reloads.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SCROLLBACK_KEY, JSON.stringify(lines.slice(-SCROLLBACK_LIMIT)))
+    } catch {
+      // storage unavailable — the session still works in memory
+    }
+  }, [lines])
 
   function appendLine(prompt: string | undefined, output: string) {
     setLines((prev) => [...prev, { id: Date.now() + Math.random(), prompt, output }])
@@ -66,9 +98,10 @@ export function TerminalApp() {
       return
     }
 
-    const vfsOut = runVfsCommand(shellRef.current, trimmed)
+    // Filesystem commands mutate the shared VFS so Files / Trash stay in sync.
+    const vfsOut = runVfsCommand(shell, trimmed)
     if (vfsOut !== null) {
-      setCwdDisplay(formatPromptPath(shellRef.current.cwd))
+      commitShell()
       appendLine(fullPrompt, vfsOut)
       return
     }
@@ -149,8 +182,9 @@ export function TerminalApp() {
     switch (cmd) {
       case 'help':
         output = [
-          'Filesystem: pwd, cd, ls, cat, mkdir, touch, rm [-r], echo [> file], tree, grep, uname [-a], date',
-          'Portfolio:  ask <q>, stats, guestbook, theme <id|list>, open <app>, projects, neofetch, whoami',
+          'Filesystem: pwd, cd, ls, cat, mkdir, touch, rm [-r | -rf], echo [> file], tree, grep, uname [-a], date',
+          'Trash:      trash-list  (rm moves to Trash, rm -rf deletes forever; restore in the Trash app)',
+          `Portfolio:  ask <q>, stats, guestbook, theme <id|list>, open <app>, projects, neofetch, whoami`,
           'Shell:      history, clear, exit  (Tab to autocomplete, Up/Down for history)',
         ].join('\n')
         break
@@ -171,14 +205,24 @@ export function TerminalApp() {
           `Role: ${profile.role}`,
         ].join('\n')
         break
-      case 'open':
-        if (arg) {
-          openApp(arg)
-          output = `Opening "${arg}"...`
+      case 'open': {
+        const target = APPS.find(
+          (a) =>
+            a.id === arg &&
+            Boolean(a.component) &&
+            (!a.adminOnly || authMode === 'admin'),
+        )
+        if (target) {
+          openApp(target.id)
+          output = `Opening "${target.title}"...`
         } else {
-          output = 'Usage: open <about|moon-gpt|motion|stats|files|guestbook|moon-kart|settings|contact>'
+          const ids = APPS.filter((a) => a.component && (!a.adminOnly || authMode === 'admin')).map((a) => a.id)
+          output = arg
+            ? `open: unknown app "${arg}". Available: ${ids.join(', ')}`
+            : `Usage: open <app>  — available: ${ids.join(', ')}`
         }
         break
+      }
       case 'sudo':
         output = `${PROFILE.username} is not in the sudoers file. This incident will be reported.`
         break
@@ -199,7 +243,7 @@ export function TerminalApp() {
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Tab') {
       event.preventDefault()
-      setInput((prev) => autocompleteInput(shellRef.current, prev, PORTFOLIO_CMDS))
+      setInput((prev) => autocompleteInput(shell, prev, PORTFOLIO_CMDS))
       return
     }
     if (event.key === 'ArrowUp' && history.length > 0) {
@@ -222,7 +266,7 @@ export function TerminalApp() {
 
   return (
     <div className="flex h-full w-full flex-col bg-ub-aubergine-dark p-3 font-mono text-sm text-foreground">
-      <div className="flex-1 space-y-2 overflow-y-auto">
+      <div className="window-scroll flex-1 space-y-2 overflow-y-auto">
         {lines.map((line) => (
           <div key={line.id} className="whitespace-pre-wrap break-words">
             {line.prompt ? <div className="text-emerald-400">{line.prompt}</div> : null}

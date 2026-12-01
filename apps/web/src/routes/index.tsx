@@ -14,6 +14,7 @@ import { TopBar } from '@/components/ubuntu/TopBar'
 import { WindowSwitcher } from '@/components/ubuntu/WindowSwitcher'
 import { APPS, type AppDefinition } from '@/config/apps'
 import { PROFILE } from '@/config/profile'
+import { getNode, HOME_PARTS, useShell } from '@/lib/vfs'
 import { useDesktop } from '@/state/desktop-store'
 
 export const Route = createFileRoute('/')({
@@ -52,7 +53,6 @@ function DesktopPage() {
     wallpaper,
     brightness,
     openWindows,
-    customFolders,
     iconPositions,
     updateIconPosition,
     openApp,
@@ -60,9 +60,11 @@ function DesktopPage() {
     setAllAppsOpen,
     addFolder,
   } = useDesktop()
+  const shell = useShell()
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const [folderModalOpen, setFolderModalOpen] = useState(false)
   const [folderName, setFolderName] = useState('')
+  const [folderError, setFolderError] = useState('')
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [switcherIndex, setSwitcherIndex] = useState(0)
 
@@ -73,6 +75,17 @@ function DesktopPage() {
         .filter((item): item is AppDefinition => Boolean(item)),
     [openWindows],
   )
+
+  // Folders on the desktop live in ~/Desktop inside the shared virtual filesystem,
+  // so the same folder is visible from the Terminal (`ls ~/Desktop`) and the Files app.
+  const desktopFolders = useMemo(() => {
+    const desktop = getNode(shell.root, [...HOME_PARTS, 'Desktop'])
+    if (!desktop || desktop.type !== 'dir') return []
+    return Object.entries(desktop.children)
+      .filter(([, node]) => node.type === 'dir')
+      .map(([name]) => name)
+      .sort((a, b) => a.localeCompare(b))
+  }, [shell.root])
 
   useEffect(() => {
     if (initialApp && APPS.some((a) => a.id === initialApp && !a.externalUrl)) {
@@ -146,8 +159,13 @@ function DesktopPage() {
 
   function handleCreateFolder(event: FormEvent) {
     event.preventDefault()
-    addFolder(folderName)
+    const result = addFolder(folderName)
+    if (!result.ok) {
+      setFolderError(result.error ?? 'Could not create the folder.')
+      return
+    }
     setFolderName('')
+    setFolderError('')
     setFolderModalOpen(false)
   }
 
@@ -190,16 +208,20 @@ function DesktopPage() {
         />
       ))}
 
-      {customFolders.map((folder, idx) => (
+      {desktopFolders.map((name, idx) => (
         <DesktopIcon
-          key={folder.id}
-          id={folder.id}
-          title={folder.name}
+          key={`folder:${name}`}
+          id={`folder:${name}`}
+          title={name}
           icon="/themes/Yaru/system/folder.png"
-          position={iconPositions[folder.id] ?? getDefaultIconPosition(desktopApps.length + idx)}
+          position={
+            iconPositions[`folder:${name}`] ?? getDefaultIconPosition(desktopApps.length + idx)
+          }
           draggable={canDragIcons}
           onMoveEnd={updateIconPosition}
-          onLaunch={() => {}}
+          onLaunch={() =>
+            openApp('files', { path: `/${[...HOME_PARTS, 'Desktop', name].join('/')}` })
+          }
         />
       ))}
 
@@ -263,16 +285,21 @@ function DesktopPage() {
               <input
                 type="text"
                 value={folderName}
-                onChange={(e) => setFolderName(e.target.value)}
+                onChange={(e) => {
+                  setFolderName(e.target.value)
+                  setFolderError('')
+                }}
                 placeholder="Folder name"
                 autoFocus
+                maxLength={40}
                 className="mt-3 w-full rounded border border-white/20 bg-ub-grey px-3 py-1.5 text-sm text-foreground focus:border-ub-orange focus:outline-none"
               />
+              {folderError ? <p className="mt-2 text-xs text-red-400">{folderError}</p> : null}
               <div className="mt-4 flex justify-end gap-2">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setFolderModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" size="sm">
+                <Button type="submit" size="sm" disabled={!folderName.trim()}>
                   Create
                 </Button>
               </div>

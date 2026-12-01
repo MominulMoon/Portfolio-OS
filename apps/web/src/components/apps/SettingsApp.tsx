@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Image, Info, Palette } from 'lucide-react'
+import { Check, Image, Info, Palette, RotateCcw } from 'lucide-react'
 import { SystemInfoSection } from '@/components/apps/SystemInfoSection'
+import { Button } from '@/components/ui/button'
 import { PROFILE } from '@/config/profile'
 import { COLOR_THEMES } from '@/config/themes'
+import { resetShell } from '@/lib/vfs'
 import { useDesktop } from '@/state/desktop-store'
 
 type SettingsTab = 'background' | 'appearance' | 'system'
@@ -187,6 +189,26 @@ export function SettingsApp() {
               transition={{ duration: 0.16 }}
             >
               <SystemInfoSection />
+
+              <div className="mx-auto mt-5 flex w-full max-w-2xl flex-col gap-3 rounded-xl border border-white/10 bg-black/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Virtual file system</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Files, folders and Trash items you create in Terminal / Files are stored in this browser. Resetting
+                    restores the original {PROFILE.firstName} home folder.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="shrink-0 gap-1.5"
+                  onClick={() => resetShell()}
+                >
+                  <RotateCcw className="size-3.5" />
+                  Reset files
+                </Button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

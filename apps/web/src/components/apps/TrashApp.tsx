@@ -1,31 +1,38 @@
-import { useState } from 'react'
+import { ExternalLink, FileText, Image as ImageIcon, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  deleteTrashEntry,
+  emptyTrash,
+  mutateShell,
+  restoreFromTrash,
+  useShell,
+  type FsNode,
+} from '@/lib/vfs'
 
-interface TrashItem {
-  name: string
-  icon: string
+function entryIcon(node: FsNode) {
+  if (node.type === 'dir') return <img src="/themes/Yaru/system/folder.png" alt="" className="size-12 object-contain drop-shadow" />
+  if (node.kind === 'image') return <ImageIcon className="size-11 text-sky-300" />
+  if (node.kind === 'link' || node.kind === 'pdf') return <ExternalLink className="size-10 text-orange-300" />
+  return <FileText className="size-11 text-ub-orange" />
 }
 
-const INITIAL_TRASH: TrashItem[] = [
-  { name: 'old-portfolio-v1.zip', icon: '/themes/filetypes/zip.png' },
-  { name: 'unused-script.js', icon: '/themes/filetypes/js.png' },
-  { name: 'legacy-notes.php', icon: '/themes/filetypes/php.png' },
-  { name: 'drafts', icon: '/themes/Yaru/system/folder.png' },
-]
-
+/** The Trash is fed by `rm` in the Terminal and "Move to Trash" in Files. */
 export function TrashApp() {
-  const [items, setItems] = useState<TrashItem[]>(INITIAL_TRASH)
+  const shell = useShell()
+  const items = shell.trash
 
   return (
     <div className="flex h-full w-full flex-col bg-ub-cool-grey text-foreground">
       <div className="flex items-center justify-between border-b border-black/50 bg-[#252525] px-4 py-2 text-xs">
-        <span className="font-semibold">Trash</span>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={items.length === 0}
-          onClick={() => setItems([])}
-        >
+        <span className="flex items-center gap-2 font-semibold">
+          <img src="/themes/Yaru/status/user-trash-symbolic.svg" alt="" className="size-4 invert" />
+          Trash
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-muted-foreground">
+            {items.length} item{items.length === 1 ? '' : 's'}
+          </span>
+        </span>
+        <Button size="sm" variant="secondary" disabled={items.length === 0} onClick={() => mutateShell(emptyTrash)}>
+          <Trash2 className="size-3.5" />
           Empty Trash
         </Button>
       </div>
@@ -35,19 +42,43 @@ export function TrashApp() {
           <img
             src="/themes/Yaru/status/user-trash-symbolic.svg"
             alt="Empty Trash"
-            className="size-16 opacity-60"
+            className="size-16 opacity-60 invert"
           />
           <p className="text-sm">Trash is empty</p>
+          <p className="max-w-xs px-4 text-center text-[11px]">
+            Files you remove in Files or with <code className="font-mono">rm</code> in the Terminal land here. Use{' '}
+            <code className="font-mono">rm -rf</code> to skip the Trash.
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-4 p-5 sm:grid-cols-5">
+        <div className="window-scroll grid grid-cols-3 gap-4 overflow-y-auto p-5 sm:grid-cols-4 lg:grid-cols-5">
           {items.map((item) => (
             <div
-              key={item.name}
-              className="flex flex-col items-center gap-1.5 rounded p-2 text-center hover:bg-white/10"
+              key={item.id}
+              className="group flex flex-col items-center gap-1.5 rounded-lg p-2 text-center transition-colors hover:bg-white/10"
+              title={`Originally ${item.originalPath} · deleted ${new Date(item.deletedAt).toLocaleString()}`}
             >
-              <img src={item.icon} alt={item.name} className="size-12 object-contain" />
-              <span className="break-all text-xs text-foreground/90">{item.name}</span>
+              {entryIcon(item.node)}
+              <span className="w-full truncate text-xs text-foreground/90">{item.name}</span>
+              <span className="w-full truncate text-[10px] text-muted-foreground">{item.originalPath}</span>
+              <div className="mt-1 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                <button
+                  type="button"
+                  onClick={() => mutateShell((snapshot) => restoreFromTrash(snapshot, item.id))}
+                  title="Restore to original location"
+                  className="rounded-md bg-white/10 p-1.5 text-foreground hover:bg-emerald-500/25 hover:text-emerald-200 cursor-pointer"
+                >
+                  <RotateCcw className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => mutateShell((snapshot) => deleteTrashEntry(snapshot, item.id))}
+                  title="Delete permanently"
+                  className="rounded-md bg-white/10 p-1.5 text-foreground hover:bg-red-500/25 hover:text-red-200 cursor-pointer"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
