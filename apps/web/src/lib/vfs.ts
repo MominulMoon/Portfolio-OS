@@ -150,9 +150,7 @@ export function createInitialShell(): ShellState {
 
 export function resolvePath(cwd: string[], rawPath = ''): string[] {
   if (!rawPath || rawPath === '~') return [...HOME_PARTS]
-  const expanded = rawPath.startsWith('~/')
-    ? `${HOME_PATH}/${rawPath.slice(2)}`
-    : rawPath
+  const expanded = rawPath.startsWith('~/') ? `${HOME_PATH}/${rawPath.slice(2)}` : rawPath
   const base = expanded.startsWith('/') ? [] : [...cwd]
   for (const part of expanded.split('/')) {
     if (!part || part === '.') continue
@@ -163,13 +161,13 @@ export function resolvePath(cwd: string[], rawPath = ''): string[] {
 }
 
 export function formatPath(parts: string[]): string {
-  return '/' + parts.join('/')
+  return `/${parts.join('/')}`
 }
 
 export function formatPromptPath(cwd: string[]): string {
   const full = formatPath(cwd)
   if (full === HOME_PATH) return '~'
-  if (full.startsWith(HOME_PATH + '/')) return '~' + full.slice(HOME_PATH.length)
+  if (full.startsWith(`${HOME_PATH}/`)) return `~${full.slice(HOME_PATH.length)}`
   return full || '/'
 }
 
@@ -188,7 +186,7 @@ function getParentAndName(root: FsNode, parts: string[]) {
   if (parts.length === 0) return null
   const name = parts[parts.length - 1]
   const parent = getNode(root, parts.slice(0, -1))
-  if (!parent || parent.type !== 'dir') return null
+  if (parent?.type !== 'dir') return null
   return { parent, name }
 }
 
@@ -216,8 +214,13 @@ export function makeDirectory(state: ShellState, parts: string[]): VfsResult {
   if (parts.length === 0) return { ok: false, error: 'mkdir: missing operand' }
   const name = parts[parts.length - 1]
   const loc = getParentAndName(state.root, parts)
-  if (!loc) return { ok: false, error: `mkdir: cannot create directory '${name}': No such parent directory` }
-  if (loc.parent.children[loc.name]) return { ok: false, error: `mkdir: cannot create directory '${name}': File exists` }
+  if (!loc)
+    return {
+      ok: false,
+      error: `mkdir: cannot create directory '${name}': No such parent directory`,
+    }
+  if (loc.parent.children[loc.name])
+    return { ok: false, error: `mkdir: cannot create directory '${name}': File exists` }
   loc.parent.children[loc.name] = dir()
   return { ok: true }
 }
@@ -233,7 +236,7 @@ export function createEmptyFile(state: ShellState, parts: string[]): VfsResult {
 
 function ensureCwdExists(state: ShellState) {
   const node = getNode(state.root, state.cwd)
-  if (!node || node.type !== 'dir') state.cwd = [...HOME_PARTS]
+  if (node?.type !== 'dir') state.cwd = [...HOME_PARTS]
 }
 
 /** Move a node into the Trash (like pressing Delete in Files). */
@@ -241,9 +244,14 @@ export function trashNode(state: ShellState, parts: string[]): VfsResult {
   if (parts.length === 0) return { ok: false, error: 'rm: missing operand' }
   const name = parts[parts.length - 1]
   const path = formatPath(parts)
-  if (PROTECTED_PATHS.has(path)) return { ok: false, error: `rm: cannot remove '${name}': Permission denied (protected directory)` }
+  if (PROTECTED_PATHS.has(path))
+    return {
+      ok: false,
+      error: `rm: cannot remove '${name}': Permission denied (protected directory)`,
+    }
   const loc = getParentAndName(state.root, parts)
-  if (!loc || !loc.parent.children[loc.name]) return { ok: false, error: `rm: cannot remove '${name}': No such file or directory` }
+  if (!loc?.parent.children[loc.name])
+    return { ok: false, error: `rm: cannot remove '${name}': No such file or directory` }
 
   const [node] = [loc.parent.children[loc.name]]
   delete loc.parent.children[loc.name]
@@ -262,9 +270,14 @@ export function trashNode(state: ShellState, parts: string[]): VfsResult {
 export function permanentlyDelete(state: ShellState, parts: string[]): VfsResult {
   if (parts.length === 0) return { ok: false, error: 'rm: missing operand' }
   const name = parts[parts.length - 1]
-  if (PROTECTED_PATHS.has(formatPath(parts))) return { ok: false, error: `rm: cannot remove '${name}': Permission denied (protected directory)` }
+  if (PROTECTED_PATHS.has(formatPath(parts)))
+    return {
+      ok: false,
+      error: `rm: cannot remove '${name}': Permission denied (protected directory)`,
+    }
   const loc = getParentAndName(state.root, parts)
-  if (!loc || !loc.parent.children[loc.name]) return { ok: false, error: `rm: cannot remove '${name}': No such file or directory` }
+  if (!loc?.parent.children[loc.name])
+    return { ok: false, error: `rm: cannot remove '${name}': No such file or directory` }
   delete loc.parent.children[loc.name]
   ensureCwdExists(state)
   return { ok: true }
@@ -276,8 +289,12 @@ export function restoreFromTrash(state: ShellState, id: string): VfsResult {
   const entry = state.trash[idx]
   const parts = resolvePath([], entry.originalPath)
   const parent = getNode(state.root, parts.slice(0, -1))
-  if (!parent || parent.type !== 'dir') return { ok: false, error: 'The original folder no longer exists' }
-  if (parent.children[entry.name]) return { ok: false, error: `'${entry.name}' already exists in ${formatPromptPath(parts.slice(0, -1))}` }
+  if (parent?.type !== 'dir') return { ok: false, error: 'The original folder no longer exists' }
+  if (parent.children[entry.name])
+    return {
+      ok: false,
+      error: `'${entry.name}' already exists in ${formatPromptPath(parts.slice(0, -1))}`,
+    }
 
   parent.children[entry.name] = entry.node
   state.trash.splice(idx, 1)
@@ -373,7 +390,12 @@ export function runVfsCommand(state: ShellState, raw: string): string | null {
       }
       const target = getNode(state.root, parts)
       if (!target) return `rm: cannot remove '${targetArg}': No such file or directory`
-      if (target.type === 'dir' && Object.keys(target.children).length > 0 && !force && !args.includes('-r')) {
+      if (
+        target.type === 'dir' &&
+        Object.keys(target.children).length > 0 &&
+        !force &&
+        !args.includes('-r')
+      ) {
         return `rm: cannot remove '${targetArg}': Directory not empty (use rm -r)`
       }
       const result = force ? permanentlyDelete(state, parts) : trashNode(state, parts)
@@ -385,14 +407,14 @@ export function runVfsCommand(state: ShellState, raw: string): string | null {
     case 'tree': {
       const target = resolvePath(state.cwd, first ?? '.')
       const node = getNode(state.root, target)
-      if (!node || node.type !== 'dir') return `tree: ${first ?? '.'}: Not a directory`
+      if (node?.type !== 'dir') return `tree: ${first ?? '.'}: Not a directory`
       return [formatPromptPath(target), ...renderTree(node)].join('\n')
     }
     case 'grep': {
       if (args.length < 2) return 'Usage: grep <pattern> <file>'
       const [pattern, file] = args
       const node = getNode(state.root, resolvePath(state.cwd, file))
-      if (!node || node.type !== 'file') return `grep: ${file}: No such file`
+      if (node?.type !== 'file') return `grep: ${file}: No such file`
       if (isBinaryFile(node)) return `grep: ${file}: Binary file matches`
       const hits = node.content
         .split('\n')
@@ -422,7 +444,19 @@ export function autocompleteInput(state: ShellState, raw: string, extraCmds: str
   const parts = raw.split(/\s+/)
   if (parts.length <= 1) {
     const allCmds = [
-      'help', 'pwd', 'cd', 'ls', 'cat', 'mkdir', 'touch', 'rm', 'echo', 'tree', 'grep', 'uname', 'date',
+      'help',
+      'pwd',
+      'cd',
+      'ls',
+      'cat',
+      'mkdir',
+      'touch',
+      'rm',
+      'echo',
+      'tree',
+      'grep',
+      'uname',
+      'date',
       'trash-list',
       ...extraCmds,
     ]
@@ -431,12 +465,12 @@ export function autocompleteInput(state: ShellState, raw: string, extraCmds: str
   }
 
   const last = parts[parts.length - 1]
-  const baseParts = resolvePath(state.cwd, last)
-  const dirParts = last.includes('/') ? baseParts.slice(0, -1) : state.cwd
-  const prefix = last.includes('/') ? (baseParts[baseParts.length - 1] ?? '') : last
+  const slashIdx = last.lastIndexOf('/')
+  const typedDir = slashIdx >= 0 ? last.slice(0, slashIdx + 1) : ''
+  const prefix = slashIdx >= 0 ? last.slice(slashIdx + 1) : last
+  const dirParts = slashIdx >= 0 ? resolvePath(state.cwd, typedDir) : state.cwd
   const node = getNode(state.root, dirParts)
-  if (!node || node.type !== 'dir') return raw
-  const typedDir = last.slice(0, Math.max(0, last.lastIndexOf('/') + 1))
+  if (node?.type !== 'dir') return raw
   // `cd ..` → `cd ../` so the next Tab completes inside the parent folder.
   if (prefix === '..') {
     parts[parts.length - 1] = `${typedDir}../`
@@ -473,14 +507,19 @@ function isValidNode(value: unknown): value is FsNode {
 
 function sanitizeTrash(value: unknown): TrashEntry[] {
   if (!Array.isArray(value)) return []
-  return value.filter(
-    (entry): entry is TrashEntry =>
-      Boolean(entry) &&
-      typeof entry.id === 'string' &&
-      typeof entry.name === 'string' &&
-      typeof entry.originalPath === 'string' &&
-      isValidNode(entry.node),
-  ).map((entry) => ({ ...entry, deletedAt: typeof entry.deletedAt === 'string' ? entry.deletedAt : new Date(0).toISOString() }))
+  return value
+    .filter(
+      (entry): entry is TrashEntry =>
+        Boolean(entry) &&
+        typeof entry.id === 'string' &&
+        typeof entry.name === 'string' &&
+        typeof entry.originalPath === 'string' &&
+        isValidNode(entry.node),
+    )
+    .map((entry) => ({
+      ...entry,
+      deletedAt: typeof entry.deletedAt === 'string' ? entry.deletedAt : new Date(0).toISOString(),
+    }))
 }
 
 function hasStorage(): boolean {
@@ -513,7 +552,9 @@ function load(): ShellState {
     if (!raw) return initial
     const parsed = JSON.parse(raw) as Partial<Record<keyof ShellState, unknown>>
     if (!isValidNode(parsed.root)) return initial
-    const cwd = Array.isArray(parsed.cwd) ? (parsed.cwd as string[]).filter((p) => typeof p === 'string') : [...HOME_PARTS]
+    const cwd = Array.isArray(parsed.cwd)
+      ? (parsed.cwd as string[]).filter((p) => typeof p === 'string')
+      : [...HOME_PARTS]
     const state: ShellState = { root: parsed.root, cwd, trash: sanitizeTrash(parsed.trash) }
     ensureCwdExists(state)
     // Keep the home folder structure intact even if an older save is missing a folder.

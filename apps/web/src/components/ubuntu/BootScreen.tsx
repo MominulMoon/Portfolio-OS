@@ -33,11 +33,7 @@ export function BootScreen() {
               className="flex size-14 items-center justify-center rounded-full bg-white/95 shadow-lg cursor-pointer"
               title="Power On"
             >
-              <img
-                src="/themes/Yaru/status/power-button.svg"
-                alt="Power On"
-                className="size-8"
-              />
+              <img src="/themes/Yaru/status/power-button.svg" alt="Power On" className="size-8" />
             </motion.button>
           ) : (
             <img

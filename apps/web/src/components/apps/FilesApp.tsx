@@ -57,7 +57,8 @@ function extensionOf(name: string): string {
 }
 
 function EntryIcon({ name, node }: { name: string; node: FsNode }) {
-  if (node.type === 'dir') return <img src={FOLDER_ICON} alt="" className="size-12 object-contain drop-shadow" />
+  if (node.type === 'dir')
+    return <img src={FOLDER_ICON} alt="" className="size-12 object-contain drop-shadow" />
   if (node.kind === 'image' && node.src) {
     return (
       <img
@@ -70,7 +71,13 @@ function EntryIcon({ name, node }: { name: string; node: FsNode }) {
   }
   if (node.kind === 'pdf') return <FileText className="size-11 text-orange-300" />
   if (node.kind === 'link') return <ExternalLink className="size-10 text-sky-300" />
-  return <img src={EXT_ICONS[extensionOf(name)] ?? GEDIT_ICON} alt="" className="size-12 object-contain drop-shadow" />
+  return (
+    <img
+      src={EXT_ICONS[extensionOf(name)] ?? GEDIT_ICON}
+      alt=""
+      className="size-12 object-contain drop-shadow"
+    />
+  )
 }
 
 export function FilesApp() {
@@ -97,7 +104,13 @@ export function FilesApp() {
         })
       : []
 
-  const sidebarItems: Array<{ key: SidebarKey; label: string; icon: typeof Home; parts?: string[]; count?: number }> = [
+  const sidebarItems: Array<{
+    key: SidebarKey
+    label: string
+    icon: typeof Home
+    parts?: string[]
+    count?: number
+  }> = [
     { key: 'home', label: 'Home', icon: Home, parts: HOME_PARTS },
     { key: 'desktop', label: 'Desktop', icon: HardDrive, parts: [...HOME_PARTS, 'Desktop'] },
     { key: 'documents', label: 'Documents', icon: FileText, parts: [...HOME_PARTS, 'Documents'] },
@@ -109,7 +122,8 @@ export function FilesApp() {
   const activeKey: SidebarKey =
     place === 'trash'
       ? 'trash'
-      : (sidebarItems.find((item) => item.parts && formatPath(item.parts) === formatPath(path))?.key ?? 'home')
+      : (sidebarItems.find((item) => item.parts && formatPath(item.parts) === formatPath(path))
+          ?.key ?? 'home')
 
   function navigate(next: string[], { push = true } = {}) {
     setPlace('files')
@@ -136,7 +150,7 @@ export function FilesApp() {
   // Reads the store imperatively so a filesystem change never re-triggers the launch.
   useEffect(() => {
     const launch = lastLaunch
-    if (!launch || launch.id !== 'files') return
+    if (launch?.id !== 'files') return
     const raw = launch.params.path
     if (typeof raw !== 'string' || !raw) return
     const parts = resolvePath(HOME_PARTS, raw)
@@ -186,7 +200,11 @@ export function FilesApp() {
     const result = mutateShell((snapshot) => trashNode(snapshot, [...path, name]))
     setError(result.ok ? '' : result.error)
     if (result.ok) {
-      notify({ title: 'Moved to Trash', body: `${name} — restore it from the Trash app.`, sound: 'trash' })
+      notify({
+        title: 'Moved to Trash',
+        body: `${name} — restore it from the Trash app.`,
+        sound: 'trash',
+      })
       if (selected === name) setSelected(null)
       if (preview?.name === name) setPreview(null)
     }
@@ -196,7 +214,11 @@ export function FilesApp() {
     const result = mutateShell((snapshot) => restoreFromTrash(snapshot, entry.id))
     setError(result.ok ? '' : result.error)
     if (result.ok) {
-      notify({ title: 'Restored', body: `${entry.name} is back in ${entry.originalPath}.`, sound: 'success' })
+      notify({
+        title: 'Restored',
+        body: `${entry.name} is back in ${entry.originalPath}.`,
+        sound: 'success',
+      })
     }
   }
 
@@ -303,17 +325,17 @@ export function FilesApp() {
                   <Home className="size-3.5" />
                 </button>
                 {breadcrumbs.map((crumb) => (
-                    <span key={crumb.parts.join('/')} className="flex shrink-0 items-center gap-0.5">
-                      <ChevronRight className="size-3 text-white/30" />
-                      <button
-                        type="button"
-                        onClick={() => navigate(crumb.parts)}
-                        className="rounded px-1 hover:bg-white/10 hover:text-foreground cursor-pointer"
-                      >
-                        {crumb.part}
-                      </button>
-                    </span>
-                  ))}
+                  <span key={crumb.parts.join('/')} className="flex shrink-0 items-center gap-0.5">
+                    <ChevronRight className="size-3 text-white/30" />
+                    <button
+                      type="button"
+                      onClick={() => navigate(crumb.parts)}
+                      className="rounded px-1 hover:bg-white/10 hover:text-foreground cursor-pointer"
+                    >
+                      {crumb.part}
+                    </button>
+                  </span>
+                ))}
               </>
             )}
           </div>
@@ -344,7 +366,11 @@ export function FilesApp() {
         {error ? (
           <div className="flex items-center justify-between gap-2 border-b border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[11px] text-red-200">
             <span className="truncate">{error}</span>
-            <button type="button" onClick={() => setError('')} className="rounded p-0.5 hover:bg-white/10 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setError('')}
+              className="rounded p-0.5 hover:bg-white/10 cursor-pointer"
+            >
               <X className="size-3.5" />
             </button>
           </div>
@@ -379,7 +405,8 @@ export function FilesApp() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium text-white">{entry.name}</div>
                       <div className="truncate text-[11px] text-muted-foreground">
-                        Originally {entry.originalPath} · {new Date(entry.deletedAt).toLocaleString()}
+                        Originally {entry.originalPath} ·{' '}
+                        {new Date(entry.deletedAt).toLocaleString()}
                       </div>
                     </div>
                     <button
@@ -413,6 +440,7 @@ export function FilesApp() {
               {entries.map(([name, node]) => {
                 const isSelected = selected === name
                 return (
+                  // biome-ignore lint/a11y/useSemanticElements: a file tile nests a "move to trash" button, which cannot live inside a <button>
                   <div
                     key={name}
                     role="button"
@@ -423,13 +451,21 @@ export function FilesApp() {
                       if (e.key === 'Enter') openEntry(name, node)
                       if (e.key === 'Delete') moveToTrash(name)
                     }}
-                    title={node.type === 'dir' ? `${name}` : `${name} — double-click to open, Delete to trash`}
+                    title={
+                      node.type === 'dir'
+                        ? `${name}`
+                        : `${name} — double-click to open, Delete to trash`
+                    }
                     className={`group relative flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition-colors cursor-pointer ${
-                      isSelected ? 'border-ub-orange/60 bg-ub-orange/15' : 'border-transparent hover:bg-white/10'
+                      isSelected
+                        ? 'border-ub-orange/60 bg-ub-orange/15'
+                        : 'border-transparent hover:bg-white/10'
                     }`}
                   >
                     <EntryIcon name={name} node={node} />
-                    <span className="line-clamp-2 break-all text-[11px] font-medium text-white">{name}</span>
+                    <span className="line-clamp-2 break-all text-[11px] font-medium text-white">
+                      {name}
+                    </span>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -476,7 +512,9 @@ export function FilesApp() {
               : `${entries.length} item${entries.length === 1 ? '' : 's'}`}
           </span>
           <span className="font-mono">
-            {place === 'trash' ? '~/.local/share/Trash' : `/home/${PROFILE.username}${formatPromptPath(path).slice(1)}`}
+            {place === 'trash'
+              ? '~/.local/share/Trash'
+              : `/home/${PROFILE.username}${formatPromptPath(path).slice(1)}`}
           </span>
         </div>
       </div>

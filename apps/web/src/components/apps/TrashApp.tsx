@@ -12,9 +12,17 @@ import {
 import { useDesktop } from '@/state/desktop-store'
 
 function entryIcon(node: FsNode) {
-  if (node.type === 'dir') return <img src="/themes/Yaru/system/folder.png" alt="" className="size-12 object-contain drop-shadow" />
+  if (node.type === 'dir')
+    return (
+      <img
+        src="/themes/Yaru/system/folder.png"
+        alt=""
+        className="size-12 object-contain drop-shadow"
+      />
+    )
   if (node.kind === 'image') return <ImageIcon className="size-11 text-sky-300" />
-  if (node.kind === 'link' || node.kind === 'pdf') return <ExternalLink className="size-10 text-orange-300" />
+  if (node.kind === 'link' || node.kind === 'pdf')
+    return <ExternalLink className="size-10 text-orange-300" />
   return <FileText className="size-11 text-ub-orange" />
 }
 
@@ -26,13 +34,21 @@ export function TrashApp() {
 
   function empty() {
     mutateShell(emptyTrash)
-    notify({ title: 'Trash emptied', body: `${items.length} item${items.length === 1 ? '' : 's'} deleted permanently.`, sound: false })
+    notify({
+      title: 'Trash emptied',
+      body: `${items.length} item${items.length === 1 ? '' : 's'} deleted permanently.`,
+      sound: false,
+    })
   }
 
   function restore(entry: TrashEntry) {
     const result = mutateShell((snapshot) => restoreFromTrash(snapshot, entry.id))
     if (result.ok) {
-      notify({ title: 'Restored', body: `${entry.name} is back in ${entry.originalPath}.`, sound: 'success' })
+      notify({
+        title: 'Restored',
+        body: `${entry.name} is back in ${entry.originalPath}.`,
+        sound: 'success',
+      })
     } else {
       notify({ title: 'Could not restore', body: result.error, sound: 'error' })
     }
@@ -63,8 +79,8 @@ export function TrashApp() {
           />
           <p className="text-sm">Trash is empty</p>
           <p className="max-w-xs px-4 text-center text-[11px]">
-            Files you remove in Files or with <code className="font-mono">rm</code> in the Terminal land here. Use{' '}
-            <code className="font-mono">rm -rf</code> to skip the Trash.
+            Files you remove in Files or with <code className="font-mono">rm</code> in the Terminal
+            land here. Use <code className="font-mono">rm -rf</code> to skip the Trash.
           </p>
         </div>
       ) : (
@@ -77,7 +93,9 @@ export function TrashApp() {
             >
               {entryIcon(item.node)}
               <span className="w-full truncate text-xs text-foreground/90">{item.name}</span>
-              <span className="w-full truncate text-[10px] text-muted-foreground">{item.originalPath}</span>
+              <span className="w-full truncate text-[10px] text-muted-foreground">
+                {item.originalPath}
+              </span>
               <div className="mt-1 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                 <button
                   type="button"

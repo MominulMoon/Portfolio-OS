@@ -25,7 +25,10 @@ export function htmlToExcerpt(html: string, maxLength = 320): string {
 
 function describeSkills(profile: ProfileConfig): string {
   return profile.skillGroups
-    .map((group) => `${group.category}: ${group.items.map((s) => `${s.name} (${s.level}%)`).join(', ')}`)
+    .map(
+      (group) =>
+        `${group.category}: ${group.items.map((s) => `${s.name} (${s.level}%)`).join(', ')}`,
+    )
     .join('\n')
 }
 
@@ -33,7 +36,10 @@ function describeProjects(list: ProjectItem[]): string {
   if (list.length === 0) return '(none listed)'
   return list
     .map((p, i) => {
-      const links = [p.repoUrl ? `Repo: ${p.repoUrl}` : '', p.liveUrl ? `Live: ${p.liveUrl}` : ''].filter(Boolean)
+      const links = [
+        p.repoUrl ? `Repo: ${p.repoUrl}` : '',
+        p.liveUrl ? `Live: ${p.liveUrl}` : '',
+      ].filter(Boolean)
       return `${i + 1}. ${p.title}${p.date ? ` (${p.date})` : ''} — ${p.summary} [${p.techStack.join(', ')}]${links.length ? ` ${links.join(' | ')}` : ''}`
     })
     .join('\n')
@@ -117,7 +123,12 @@ export async function loadPortfolioSnapshot(): Promise<PortfolioSnapshot> {
     const rows = await db.select().from(projects)
     if (rows.length > 0) {
       // Same merge order as the About app: database projects first, then local-only ones.
-      const fromDb = rows.map((r) => toProjectItem(r, PROFILE.projects.find((p) => p.slug === r.slug)))
+      const fromDb = rows.map((r) =>
+        toProjectItem(
+          r,
+          PROFILE.projects.find((p) => p.slug === r.slug),
+        ),
+      )
       const localOnly = PROFILE.projects.filter((p) => !rows.some((r) => r.slug === p.slug))
       projectList = [...fromDb, ...localOnly]
     }

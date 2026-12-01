@@ -13,7 +13,11 @@ const chatSchema = z.object({
 // Each question costs a Gemini call paid for by the owner; cap it per client.
 export const chatRoute = new Hono().post(
   '/',
-  rateLimit({ windowMs: 60_000, max: 20, message: 'Too many questions — please wait a minute before asking M again.' }),
+  rateLimit({
+    windowMs: 60_000,
+    max: 20,
+    message: 'Too many questions — please wait a minute before asking M again.',
+  }),
   zValidator('json', chatSchema),
   async (c) => {
     const apiKey = process.env.GEMINI_API_KEY

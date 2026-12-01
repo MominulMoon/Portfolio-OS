@@ -33,7 +33,8 @@ export function MoonGptApp() {
   const visibilityRef = useRef({ focusedWindowId, minimizedWindows })
   visibilityRef.current = { focusedWindowId, minimizedWindows }
   const isInBackground = () =>
-    visibilityRef.current.focusedWindowId !== 'moon-gpt' || Boolean(visibilityRef.current.minimizedWindows['moon-gpt'])
+    visibilityRef.current.focusedWindowId !== 'moon-gpt' ||
+    Boolean(visibilityRef.current.minimizedWindows['moon-gpt'])
 
   function toPlainText(markdown: string): string {
     return markdown
@@ -202,10 +203,7 @@ export function MoonGptApp() {
         )}
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="border-t border-white/10 bg-black/25 p-3"
-      >
+      <form onSubmit={handleSubmit} className="border-t border-white/10 bg-black/25 p-3">
         <div className="mx-auto flex max-w-2xl items-center gap-2">
           <input
             type="text"
@@ -215,7 +213,12 @@ export function MoonGptApp() {
             disabled={loading}
             className="flex-1 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-ub-orange focus:outline-none disabled:opacity-50"
           />
-          <Button type="submit" size="icon" disabled={loading || !input.trim()} className="size-9 rounded-xl">
+          <Button
+            type="submit"
+            size="icon"
+            disabled={loading || !input.trim()}
+            className="size-9 rounded-xl"
+          >
             <Send className="size-4" />
           </Button>
         </div>

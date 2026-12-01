@@ -44,7 +44,9 @@ function personJsonLd(siteUrl: string): Record<string, unknown> {
       addressCountry: 'BD',
     },
     sameAs: [PROFILE.githubUrl, PROFILE.linkedinUrl, PROFILE.codeforcesUrl].filter(Boolean),
-    alumniOf: PROFILE.education.slice(0, 1).map((e) => ({ '@type': 'CollegeOrUniversity', name: e.school })),
+    alumniOf: PROFILE.education
+      .slice(0, 1)
+      .map((e) => ({ '@type': 'CollegeOrUniversity', name: e.school })),
     knowsAbout: PROFILE.skillGroups.flatMap((g) => g.items.map((s) => s.name)),
     description: PROFILE.bio.join(' '),
   }
@@ -156,7 +158,10 @@ function aboutBody(): string {
     ['Download CV (PDF)', PROFILE.resumeUrl],
   ]
     .filter(([, href]) => Boolean(href))
-    .map(([label, href]) => `<a href="${escapeHtml(href ?? '')}" rel="noopener">${escapeHtml(label ?? '')}</a>`)
+    .map(
+      ([label, href]) =>
+        `<a href="${escapeHtml(href ?? '')}" rel="noopener">${escapeHtml(label ?? '')}</a>`,
+    )
     .join('')
 
   return `
@@ -175,19 +180,29 @@ ${PROFILE.bio.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n')}
 <h2>Education</h2>
 ${PROFILE.education
   .map(
-    (e) => `<div class="card"><h3>${escapeHtml(e.school)}</h3><div class="sub">${escapeHtml(e.degree)} &middot; ${escapeHtml(e.period)} &middot; ${escapeHtml(e.badge)}</div><p>${escapeHtml(e.details)}</p></div>`,
+    (e) =>
+      `<div class="card"><h3>${escapeHtml(e.school)}</h3><div class="sub">${escapeHtml(e.degree)} &middot; ${escapeHtml(e.period)} &middot; ${escapeHtml(e.badge)}</div><p>${escapeHtml(e.details)}</p></div>`,
   )
   .join('\n')}
 <h2>Skills</h2>
 ${PROFILE.skillGroups
   .map(
-    (g) => `<div class="card"><h3>${escapeHtml(g.category)}</h3><div class="chips">${g.items.map((s) => `<span class="chip">${escapeHtml(s.name)}</span>`).join('')}</div></div>`,
+    (g) =>
+      `<div class="card"><h3>${escapeHtml(g.category)}</h3><div class="chips">${g.items.map((s) => `<span class="chip">${escapeHtml(s.name)}</span>`).join('')}</div></div>`,
   )
   .join('\n')}
 <h2>Contact &amp; links</h2>
 <div class="links">${links}</div>
 <h2>Projects</h2>
-<p>See the <a href="/projects/">projects page</a> for details on ${PROFILE.projects.length} highlighted projects.</p>`
+<ul>
+${PROFILE.projects
+  .map(
+    (p) =>
+      `<li><a href="/projects/#${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a> — ${escapeHtml(p.summary)}</li>`,
+  )
+  .join('\n')}
+</ul>
+<p>See the <a href="/projects/">projects page</a> for screenshots, tech stacks and source links.</p>`
 }
 
 function projectsBody(): string {
@@ -207,7 +222,7 @@ ${PROFILE.projects
     ]
       .filter(Boolean)
       .join(' &middot; ')
-    return `<article class="card project">
+    return `<article class="card project" id="${escapeHtml(p.slug)}">
   ${p.image ? `<img src="${p.image}" alt="${escapeHtml(p.title)} screenshot" loading="lazy" />` : ''}
   <h3>${escapeHtml(p.title)} <span class="sub">(${escapeHtml(p.date)})</span></h3>
   <p>${escapeHtml(p.summary)}</p>
@@ -239,8 +254,14 @@ export function seoPlugin(): Plugin {
           `<meta property="og:url" content="${siteUrl}/" />`,
         )
         out = out
-          .replace(/property="og:image" content="[^"]*"/, `property="og:image" content="${siteUrl}${OG_IMAGE}"`)
-          .replace(/name="twitter:image" content="[^"]*"/, `name="twitter:image" content="${siteUrl}${OG_IMAGE}"`)
+          .replace(
+            /property="og:image" content="[^"]*"/,
+            `property="og:image" content="${siteUrl}${OG_IMAGE}"`,
+          )
+          .replace(
+            /name="twitter:image" content="[^"]*"/,
+            `name="twitter:image" content="${siteUrl}${OG_IMAGE}"`,
+          )
       }
       if (!/name="robots"/.test(out)) {
         head.unshift('<meta name="robots" content="index,follow" />')

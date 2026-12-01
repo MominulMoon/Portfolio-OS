@@ -85,7 +85,7 @@ function DesktopPage() {
   // so the same folder is visible from the Terminal (`ls ~/Desktop`) and the Files app.
   const desktopFolders = useMemo(() => {
     const desktop = getNode(shell.root, [...HOME_PARTS, 'Desktop'])
-    if (!desktop || desktop.type !== 'dir') return []
+    if (desktop?.type !== 'dir') return []
     return Object.entries(desktop.children)
       .filter(([, node]) => node.type === 'dir')
       .map(([name]) => name)
@@ -129,7 +129,10 @@ function DesktopPage() {
         return
       }
 
-      if (((event.altKey && event.key === 'Tab') || (event.ctrlKey && event.key === '\\')) && openAppDefs.length > 0) {
+      if (
+        ((event.altKey && event.key === 'Tab') || (event.ctrlKey && event.key === '\\')) &&
+        openAppDefs.length > 0
+      ) {
         event.preventDefault()
         setSwitcherOpen(true)
         setSwitcherIndex((prev) => (prev + 1) % openAppDefs.length)
@@ -152,7 +155,8 @@ function DesktopPage() {
     }
   }, [authMode, openAppDefs, switcherOpen, switcherIndex])
 
-  const activeWallpaper = PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[1]
+  const activeWallpaper =
+    PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[1]
   const desktopApps = APPS.filter(
     (app) => app.desktopShortcut && (!app.adminOnly || authMode === 'admin'),
   )
@@ -317,7 +321,12 @@ function DesktopPage() {
               />
               {folderError ? <p className="mt-2 text-xs text-red-400">{folderError}</p> : null}
               <div className="mt-4 flex justify-end gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setFolderModalOpen(false)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFolderModalOpen(false)}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" size="sm" disabled={!folderName.trim()}>

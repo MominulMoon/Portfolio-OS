@@ -72,7 +72,8 @@ export function CalcApp() {
                   if (key === 'C') clearAll()
                   else if (key === '⌫') setDisplay(display.length > 1 ? display.slice(0, -1) : '0')
                   else if (key === '=') handleEquals()
-                  else if (key === '+' || key === '-' || key === '*' || key === '/') applyOperation(key)
+                  else if (key === '+' || key === '-' || key === '*' || key === '/')
+                    applyOperation(key)
                   else inputDigit(key)
                 }}
                 className={`rounded-md py-3 text-sm font-medium transition cursor-pointer ${

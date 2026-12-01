@@ -59,7 +59,8 @@ function Sparkline({ history }: { history: Array<{ newRating: number }> }) {
 
   return (
     <div className="flex items-center gap-3">
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-10 w-44">
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-10 w-44" role="img">
+        <title>Codeforces rating history</title>
         <polyline
           points={points}
           fill="none"
@@ -168,7 +169,9 @@ export function StatsApp() {
               </div>
             </>
           ) : (
-            <p className="text-xs text-muted-foreground">Could not load Codeforces stats right now.</p>
+            <p className="text-xs text-muted-foreground">
+              Could not load Codeforces stats right now.
+            </p>
           )}
         </section>
 
@@ -203,7 +206,9 @@ export function StatsApp() {
               <MetricCard label="Following" value={gh.following} sub="developers" />
             </div>
           ) : !loading ? (
-            <p className="text-xs text-muted-foreground">Could not load GitHub profile right now.</p>
+            <p className="text-xs text-muted-foreground">
+              Could not load GitHub profile right now.
+            </p>
           ) : null}
         </section>
       </div>

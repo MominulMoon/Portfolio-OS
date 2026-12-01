@@ -96,7 +96,12 @@ export function AdminApp() {
       })
       const message = 'Profile info updated in PostgreSQL.'
       setStatusMsg(message)
-      notify({ title: 'Profile updated', body: message, icon: '/themes/Yaru/apps/admin.svg', sound: 'success' })
+      notify({
+        title: 'Profile updated',
+        body: message,
+        icon: '/themes/Yaru/apps/admin.svg',
+        sound: 'success',
+      })
     } catch {
       const message = 'Could not reach the Hono API server.'
       setErrorMsg(message)

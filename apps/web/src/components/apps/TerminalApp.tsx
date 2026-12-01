@@ -21,9 +21,22 @@ interface TerminalLine {
 const SCROLLBACK_KEY = 'ub-terminal-scrollback-v1'
 const SCROLLBACK_LIMIT = 200
 
-const PORTFOLIO_CMDS = ['ask', 'stats', 'guestbook', 'theme', 'open', 'whoami', 'projects', 'neofetch', 'history', 'clear', 'exit']
+const PORTFOLIO_CMDS = [
+  'ask',
+  'stats',
+  'guestbook',
+  'theme',
+  'open',
+  'whoami',
+  'projects',
+  'neofetch',
+  'history',
+  'clear',
+  'exit',
+]
 
-const BANNER = 'Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-portfolio x86_64)\nType "help" for commands, Tab to autocomplete.'
+const BANNER =
+  'Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-portfolio x86_64)\nType "help" for commands, Tab to autocomplete.'
 
 function loadScrollback(): TerminalLine[] {
   try {
@@ -94,7 +107,13 @@ export function TerminalApp() {
       return
     }
     if (cmd === 'history') {
-      appendLine(fullPrompt, [...history].reverse().map((h, i) => `${i + 1}  ${h}`).join('\n') || '(empty)')
+      appendLine(
+        fullPrompt,
+        [...history]
+          .reverse()
+          .map((h, i) => `${i + 1}  ${h}`)
+          .join('\n') || '(empty)',
+      )
       return
     }
 
@@ -112,7 +131,10 @@ export function TerminalApp() {
       appendLine(fullPrompt, 'Querying M...')
       try {
         const res = await api.api.chat.$post({ json: { message: arg } })
-        appendLine(undefined, res.ok ? (await res.json()).reply : 'Error: M could not answer right now.')
+        appendLine(
+          undefined,
+          res.ok ? (await res.json()).reply : 'Error: M could not answer right now.',
+        )
       } catch {
         appendLine(undefined, 'Error: Could not reach /api/chat.')
       } finally {
@@ -157,7 +179,10 @@ export function TerminalApp() {
             fullPrompt,
             data.entries.length === 0
               ? 'Guestbook is empty.'
-              : data.entries.slice(0, 5).map((e) => `• ${e.author} (${e.role}): "${e.message}"`).join('\n'),
+              : data.entries
+                  .slice(0, 5)
+                  .map((e) => `• ${e.author} (${e.role}): "${e.message}"`)
+                  .join('\n'),
           )
         }
       } catch {
@@ -169,12 +194,21 @@ export function TerminalApp() {
     }
 
     if (cmd === 'theme') {
-      const names = COLOR_THEMES.map((t) => `${t.id}${t.id === themeId ? ' (active)' : ''}`).join(', ')
-      if (!arg || arg === 'list') return appendLine(fullPrompt, `Themes: ${names}\nUsage: theme <id>`)
-      const match = COLOR_THEMES.find((t) => t.id === arg || t.name.toLowerCase() === arg.toLowerCase())
+      const names = COLOR_THEMES.map((t) => `${t.id}${t.id === themeId ? ' (active)' : ''}`).join(
+        ', ',
+      )
+      if (!arg || arg === 'list')
+        return appendLine(fullPrompt, `Themes: ${names}\nUsage: theme <id>`)
+      const match = COLOR_THEMES.find(
+        (t) => t.id === arg || t.name.toLowerCase() === arg.toLowerCase(),
+      )
       if (!match) return appendLine(fullPrompt, `Theme "${arg}" not found. Available: ${names}`)
       setThemeId(match.id)
-      notify({ title: 'Theme switched', body: `The colour theme is now ${match.name}.`, icon: '/themes/Yaru/apps/gnome-control-center.png' })
+      notify({
+        title: 'Theme switched',
+        body: `The colour theme is now ${match.name}.`,
+        icon: '/themes/Yaru/apps/gnome-control-center.png',
+      })
       appendLine(fullPrompt, `Switched OS theme to ${match.name}.`)
       return
     }
@@ -208,16 +242,15 @@ export function TerminalApp() {
         break
       case 'open': {
         const target = APPS.find(
-          (a) =>
-            a.id === arg &&
-            Boolean(a.component) &&
-            (!a.adminOnly || authMode === 'admin'),
+          (a) => a.id === arg && Boolean(a.component) && (!a.adminOnly || authMode === 'admin'),
         )
         if (target) {
           openApp(target.id)
           output = `Opening "${target.title}"...`
         } else {
-          const ids = APPS.filter((a) => a.component && (!a.adminOnly || authMode === 'admin')).map((a) => a.id)
+          const ids = APPS.filter((a) => a.component && (!a.adminOnly || authMode === 'admin')).map(
+            (a) => a.id,
+          )
           output = arg
             ? `open: unknown app "${arg}". Available: ${ids.join(', ')}`
             : `Usage: open <app>  — available: ${ids.join(', ')}`

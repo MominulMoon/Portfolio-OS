@@ -42,7 +42,11 @@ export async function isAdminRequest(authHeader: string | undefined): Promise<bo
   if (!token) return false
   try {
     const payload = await verify(token, getJwtSecret(), 'HS256')
-    return payload.role === 'admin' && typeof payload.exp === 'number' && payload.exp > Math.floor(Date.now() / 1000)
+    return (
+      payload.role === 'admin' &&
+      typeof payload.exp === 'number' &&
+      payload.exp > Math.floor(Date.now() / 1000)
+    )
   } catch {
     return false
   }

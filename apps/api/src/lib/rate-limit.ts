@@ -38,7 +38,12 @@ export function resetRateLimits(): void {
 }
 
 /** Fixed-window rate limit per client IP (and route path). Answers 429 + Retry-After when exceeded. */
-export function rateLimit({ windowMs, max, message = 'Too many requests, please try again later.', keyGenerator }: RateLimitOptions): MiddlewareHandler {
+export function rateLimit({
+  windowMs,
+  max,
+  message = 'Too many requests, please try again later.',
+  keyGenerator,
+}: RateLimitOptions): MiddlewareHandler {
   return createMiddleware(async (c, next) => {
     const path = new URL(c.req.url).pathname
     const key = `${keyGenerator ? keyGenerator(c) : clientIp(c)}:${path}`

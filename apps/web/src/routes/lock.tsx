@@ -13,7 +13,8 @@ function LockScreenPage() {
   const navigate = useNavigate()
   const [now, setNow] = useState(() => new Date())
 
-  const activeWallpaper = PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[1]
+  const activeWallpaper =
+    PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[1]
 
   function unlock() {
     openApp('moon-gpt')

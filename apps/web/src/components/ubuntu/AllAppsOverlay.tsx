@@ -75,7 +75,11 @@ export function AllAppsOverlay({ apps }: AllAppsOverlayProps) {
                   }}
                   className="flex flex-col items-center gap-2 rounded-xl p-3 transition-colors hover:bg-white/10 cursor-pointer"
                 >
-                  <img src={app.icon} alt={app.title} className="size-12 object-contain drop-shadow-md" />
+                  <img
+                    src={app.icon}
+                    alt={app.title}
+                    className="size-12 object-contain drop-shadow-md"
+                  />
                   <span className="text-center text-xs text-foreground">{app.title}</span>
                 </motion.button>
               ))}
@@ -86,7 +90,9 @@ export function AllAppsOverlay({ apps }: AllAppsOverlayProps) {
                 type="button"
                 onClick={() => setTab('frequent')}
                 className={`border-b-2 pb-1 transition cursor-pointer ${
-                  tab === 'frequent' ? 'border-ub-orange text-white' : 'border-transparent text-white/60'
+                  tab === 'frequent'
+                    ? 'border-ub-orange text-white'
+                    : 'border-transparent text-white/60'
                 }`}
               >
                 Frequent

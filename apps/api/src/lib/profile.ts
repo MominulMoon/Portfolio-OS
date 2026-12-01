@@ -176,7 +176,8 @@ export const PROFILE: ProfileConfig = {
       title: 'Portfolio Website',
       date: '2026',
       image: '/images/projects/Portfolio0.png',
-      summary: 'A personal portfolio website built with React, showcasing projects, skills, and experience.',
+      summary:
+        'A personal portfolio website built with React, showcasing projects, skills, and experience.',
       techStack: ['React', 'CSS3', 'HTML5', 'Framer Motion'],
       repoUrl: 'https://github.com/MominulMoon/Portfolio',
       liveUrl: 'https://moonportfolio2715.netlify.app/',
@@ -231,7 +232,8 @@ export const PROFILE: ProfileConfig = {
       title: 'Codeforces Solutions',
       date: '2025',
       image: '/images/projects/CF.png',
-      summary: 'Competitive programming solutions to Codeforces problems implemented in C++ and Java.',
+      summary:
+        'Competitive programming solutions to Codeforces problems implemented in C++ and Java.',
       techStack: ['C++', 'Java'],
       repoUrl: 'https://github.com/MominulMoon/Codeforce-Problems-Solutions',
     },
@@ -239,7 +241,8 @@ export const PROFILE: ProfileConfig = {
       slug: 'video-handpose-detector',
       title: 'Hand Pose Detector',
       date: '2025',
-      summary: 'JavaScript web application that detects and tracks hand poses in live video streams.',
+      summary:
+        'JavaScript web application that detects and tracks hand poses in live video streams.',
       techStack: ['React', 'TensorFlow.js', 'React Webcam'],
       repoUrl: 'https://github.com/MominulMoon/Video-Handpose-Detector',
     },

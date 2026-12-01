@@ -11,10 +11,12 @@ import { useDesktop } from '@/state/desktop-store'
 type SettingsTab = 'background' | 'appearance' | 'system'
 
 export function SettingsApp() {
-  const { wallpaper, setWallpaper, themeId, setThemeId, soundsEnabled, setSoundsEnabled } = useDesktop()
+  const { wallpaper, setWallpaper, themeId, setThemeId, soundsEnabled, setSoundsEnabled } =
+    useDesktop()
   const [tab, setTab] = useState<SettingsTab>('background')
 
-  const activeWallpaper = PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[0]
+  const activeWallpaper =
+    PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[0]
 
   return (
     <div className="flex h-full w-full flex-col sm:flex-row bg-ub-cool-grey text-foreground">
@@ -23,7 +25,9 @@ export function SettingsApp() {
           type="button"
           onClick={() => setTab('background')}
           className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition cursor-pointer ${
-            tab === 'background' ? 'text-white' : 'text-foreground/75 hover:bg-white/5 hover:text-white'
+            tab === 'background'
+              ? 'text-white'
+              : 'text-foreground/75 hover:bg-white/5 hover:text-white'
           }`}
         >
           {tab === 'background' ? (
@@ -41,7 +45,9 @@ export function SettingsApp() {
           type="button"
           onClick={() => setTab('appearance')}
           className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition cursor-pointer ${
-            tab === 'appearance' ? 'text-white' : 'text-foreground/75 hover:bg-white/5 hover:text-white'
+            tab === 'appearance'
+              ? 'text-white'
+              : 'text-foreground/75 hover:bg-white/5 hover:text-white'
           }`}
         >
           {tab === 'appearance' ? (
@@ -87,7 +93,9 @@ export function SettingsApp() {
             >
               <div>
                 <h2 className="text-base font-semibold text-white">Background</h2>
-                <p className="text-xs text-muted-foreground">Choose your Ubuntu desktop wallpaper.</p>
+                <p className="text-xs text-muted-foreground">
+                  Choose your Ubuntu desktop wallpaper.
+                </p>
               </div>
 
               <div
@@ -184,7 +192,8 @@ export function SettingsApp() {
                 <div>
                   <h3 className="text-sm font-semibold text-white">System sounds</h3>
                   <p className="text-xs text-muted-foreground">
-                    Login chime, app launch blips and notification alerts. Volume follows the top-bar slider.
+                    Login chime, app launch blips and notification alerts. Volume follows the
+                    top-bar slider.
                   </p>
                 </div>
                 <button
@@ -218,8 +227,8 @@ export function SettingsApp() {
                 <div>
                   <h3 className="text-sm font-semibold text-white">Virtual file system</h3>
                   <p className="text-xs text-muted-foreground">
-                    Files, folders and Trash items you create in Terminal / Files are stored in this browser. Resetting
-                    restores the original {PROFILE.firstName} home folder.
+                    Files, folders and Trash items you create in Terminal / Files are stored in this
+                    browser. Resetting restores the original {PROFILE.firstName} home folder.
                   </p>
                 </div>
                 <Button

@@ -29,7 +29,7 @@ export function AboutApp() {
   // Deep link support: /?app=about&tab=projects opens straight on that tab.
   useEffect(() => {
     const launch = lastLaunch
-    if (!launch || launch.id !== 'about') return
+    if (launch?.id !== 'about') return
     const tab = launch.params.tab
     if (typeof tab === 'string' && TABS.some((t) => t.id === tab)) {
       setActiveTab(tab as AboutTab)
@@ -68,7 +68,10 @@ export function AboutApp() {
     }
   }, [projectsVersion])
 
-  const projects = [...dbProjects, ...PROFILE.projects.filter((p) => !dbProjects.some((d) => d.slug === p.slug))]
+  const projects = [
+    ...dbProjects,
+    ...PROFILE.projects.filter((p) => !dbProjects.some((d) => d.slug === p.slug)),
+  ]
 
   return (
     <div className="flex h-full w-full flex-col sm:flex-row bg-[#1a1a1c] text-foreground">

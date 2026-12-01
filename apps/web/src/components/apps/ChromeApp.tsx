@@ -4,18 +4,26 @@ import { PROFILE } from '@/config/profile'
 
 const GOOGLE_HOME = 'https://www.google.com/webhp?igu=1'
 
-interface Bookmark {
+interface LinkBookmark {
   label: string
   url: string
   description?: string
 }
 
 // Verified to allow being framed (no X-Frame-Options / frame-ancestors).
-const EMBEDDABLE: Bookmark[] = [
+const EMBEDDABLE: LinkBookmark[] = [
   { label: 'Google', url: GOOGLE_HOME, description: 'Search the web' },
-  { label: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/Main_Page', description: 'The free encyclopedia' },
+  {
+    label: 'Wikipedia',
+    url: 'https://en.wikipedia.org/wiki/Main_Page',
+    description: 'The free encyclopedia',
+  },
   { label: 'React', url: 'https://react.dev', description: 'React docs — embeddable' },
-  { label: 'Rajshahi Map', url: 'https://www.openstreetmap.org/export/embed.html?bbox=88.5300%2C24.3600%2C88.6600%2C24.4400&layer=mapnik&marker=24.4000%2C88.5950', description: "Moon's city on OpenStreetMap" },
+  {
+    label: 'Rajshahi Map',
+    url: 'https://www.openstreetmap.org/export/embed.html?bbox=88.5300%2C24.3600%2C88.6600%2C24.4400&layer=mapnik&marker=24.4000%2C88.5950',
+    description: "Moon's city on OpenStreetMap",
+  },
 ]
 
 // Sites that send X-Frame-Options / frame-ancestors and would render a blank frame.
@@ -37,7 +45,7 @@ const BLOCKS_EMBEDDING: Record<string, string> = {
   'netflix.com': 'Netflix',
 }
 
-const MOON_LINKS: Bookmark[] = [
+const MOON_LINKS: LinkBookmark[] = [
   { label: 'GitHub', url: PROFILE.githubUrl },
   { label: 'LinkedIn', url: PROFILE.linkedinUrl },
   { label: 'Codeforces', url: PROFILE.codeforcesUrl },
@@ -53,10 +61,14 @@ function hostOf(url: string): string {
   }
 }
 
-function blockedSiteName(url: string): string | null {
+/** Name of the embedding-blocking service for this URL, or null if it is not a known blocker. */
+export function blockedSiteName(url: string): string | null {
   const host = hostOf(url)
   if (!host) return null
-  const match = Object.keys(BLOCKS_EMBEDDING).find((key) => host === key || host.endsWith(`.${key}`))
+  if (BLOCKS_EMBEDDING[host]) return BLOCKS_EMBEDDING[host]
+  const match = Object.keys(BLOCKS_EMBEDDING)
+    .filter((key) => host.endsWith(`.${key}`))
+    .sort((a, b) => b.length - a.length)[0]
   return match ? BLOCKS_EMBEDDING[match] : null
 }
 
@@ -65,7 +77,8 @@ export function toUrl(input: string): string {
   const trimmed = input.trim()
   if (!trimmed) return GOOGLE_HOME
   if (/^https?:\/\//i.test(trimmed)) return trimmed
-  if (/^[\w-]+(\.[\w-]+)+([/?#].*)?$/i.test(trimmed) && !trimmed.includes(' ')) return `https://${trimmed}`
+  if (/^[\w-]+(\.[\w-]+)+([/?#].*)?$/i.test(trimmed) && !trimmed.includes(' '))
+    return `https://${trimmed}`
   return `https://www.google.com/search?igu=1&q=${encodeURIComponent(trimmed)}`
 }
 
@@ -77,7 +90,9 @@ export function ChromeApp() {
   const blocked = url ? blockedSiteName(url) : null
 
   useEffect(() => {
-    setAddressInput(url ? url.replace('https://www.google.com/webhp?igu=1', 'https://www.google.com') : '')
+    setAddressInput(
+      url ? url.replace('https://www.google.com/webhp?igu=1', 'https://www.google.com') : '',
+    )
   }, [url])
 
   const displayHost = useMemo(() => (url ? hostOf(url) : ''), [url])
@@ -120,7 +135,10 @@ export function ChromeApp() {
       </div>
 
       {/* Navigation row */}
-      <form onSubmit={handleNavigate} className="flex items-center gap-1 border-b border-black/40 bg-[#2b2b2b] px-2 py-1.5">
+      <form
+        onSubmit={handleNavigate}
+        className="flex items-center gap-1 border-b border-black/40 bg-[#2b2b2b] px-2 py-1.5"
+      >
         <button
           type="button"
           onClick={() => setReloadKey((k) => k + 1)}
@@ -129,7 +147,12 @@ export function ChromeApp() {
         >
           <img src="/themes/Yaru/status/chrome_refresh.svg" alt="Refresh" className="size-4" />
         </button>
-        <button type="button" onClick={goHome} title="Home" className="rounded p-1 hover:bg-white/10 cursor-pointer">
+        <button
+          type="button"
+          onClick={goHome}
+          title="Home"
+          className="rounded p-1 hover:bg-white/10 cursor-pointer"
+        >
           <img src="/themes/Yaru/status/chrome_home.svg" alt="Home" className="size-4" />
         </button>
         <input
@@ -185,8 +208,8 @@ export function ChromeApp() {
           <h3 className="text-base font-semibold text-white">{blocked} refuses to be embedded</h3>
           <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
             This site sends an <code className="font-mono text-foreground">X-Frame-Options</code> /{' '}
-            <code className="font-mono text-foreground">frame-ancestors</code> header, so browsers show a blank frame
-            inside other pages. It opens fine in a real tab.
+            <code className="font-mono text-foreground">frame-ancestors</code> header, so browsers
+            show a blank frame inside other pages. It opens fine in a real tab.
           </p>
           <div className="mt-2 flex items-center gap-2">
             <a
@@ -220,8 +243,8 @@ export function ChromeApp() {
           />
           <div className="flex items-center justify-between gap-3 border-t border-black/40 bg-[#1f1f1f] px-3 py-1 text-[10px] text-muted-foreground">
             <span>
-              Blank page? <span className="text-foreground/80">{displayHost}</span> probably blocks embedding — most
-              sites do.
+              Blank page? <span className="text-foreground/80">{displayHost}</span> probably blocks
+              embedding — most sites do.
             </span>
             {launchInNewTab}
           </div>
@@ -238,7 +261,11 @@ function StartPage({ onPick }: { onPick: (url: string) => void }) {
     <div className="window-scroll flex-1 overflow-y-auto bg-[#1e1e1e]">
       <div className="mx-auto flex max-w-2xl flex-col items-center px-6 pt-12">
         <div className="flex items-center gap-3">
-          <img src={PROFILE.avatarUrl} alt={PROFILE.fullName} className="size-12 rounded-full object-cover" />
+          <img
+            src={PROFILE.avatarUrl}
+            alt={PROFILE.fullName}
+            className="size-12 rounded-full object-cover"
+          />
           <h2 className="text-2xl font-medium text-white">
             <span className="text-blue-400">M</span>
             <span className="text-red-400">o</span>
@@ -279,7 +306,9 @@ function StartPage({ onPick }: { onPick: (url: string) => void }) {
             >
               <Globe className="size-6 text-ub-orange" />
               <span className="text-xs font-medium text-white">{b.label}</span>
-              <span className="text-[10px] leading-snug text-muted-foreground">{b.description}</span>
+              <span className="text-[10px] leading-snug text-muted-foreground">
+                {b.description}
+              </span>
             </button>
           ))}
         </div>
@@ -306,9 +335,10 @@ function StartPage({ onPick }: { onPick: (url: string) => void }) {
         </div>
 
         <p className="mt-6 pb-8 text-center text-[11px] text-muted-foreground">
-          Why is this limited? Browsers honour each site&rsquo;s <code className="font-mono">X-Frame-Options</code> /
-          CSP <code className="font-mono">frame-ancestors</code>, which most sites set — only embed-friendly sites like
-          Wikipedia, Google and react.dev can be shown here.
+          Why is this limited? Browsers honour each site&rsquo;s{' '}
+          <code className="font-mono">X-Frame-Options</code> / CSP{' '}
+          <code className="font-mono">frame-ancestors</code>, which most sites set — only
+          embed-friendly sites like Wikipedia, Google and react.dev can be shown here.
         </p>
       </div>
     </div>

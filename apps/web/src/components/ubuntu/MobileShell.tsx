@@ -20,7 +20,8 @@ export function MobileShell({ apps, wallpaperSrc }: MobileShellProps) {
 
   useEffect(() => {
     const timer = window.setInterval(
-      () => setClock(new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })),
+      () =>
+        setClock(new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })),
       15_000,
     )
     return () => window.clearInterval(timer)

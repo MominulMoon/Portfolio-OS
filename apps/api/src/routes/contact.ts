@@ -24,23 +24,29 @@ export const contactRoute = new Hono()
       .orderBy(desc(contactMessages.createdAt))
     return c.json({ messages })
   })
-  .post('/', rateLimit({ windowMs: 10 * 60_000, max: 5, message: 'Too many messages sent recently. Please try again later.' }), zValidator('json', contactSchema), async (c) => {
-    const { website, ...data } = c.req.valid('json')
-    if (website) {
-      return c.json({ ok: true, id: 0 }, 201)
-    }
-    const [saved] = await db.insert(contactMessages).values(data).returning()
-    return c.json({ ok: true, id: saved.id }, 201)
-  })
+  .post(
+    '/',
+    rateLimit({
+      windowMs: 10 * 60_000,
+      max: 5,
+      message: 'Too many messages sent recently. Please try again later.',
+    }),
+    zValidator('json', contactSchema),
+    async (c) => {
+      const { website, ...data } = c.req.valid('json')
+      if (website) {
+        return c.json({ ok: true, id: 0 }, 201)
+      }
+      const [saved] = await db.insert(contactMessages).values(data).returning()
+      return c.json({ ok: true, id: saved.id }, 201)
+    },
+  )
   .delete('/:id', requireAdmin, async (c) => {
     const id = Number(c.req.param('id'))
     if (!Number.isInteger(id)) {
       return c.json({ error: 'Invalid message ID' }, 400)
     }
-    const [deleted] = await db
-      .delete(contactMessages)
-      .where(eq(contactMessages.id, id))
-      .returning()
+    const [deleted] = await db.delete(contactMessages).where(eq(contactMessages.id, id)).returning()
     if (!deleted) {
       return c.json({ error: 'Message not found' }, 404)
     }

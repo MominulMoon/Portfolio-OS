@@ -70,7 +70,10 @@ export function MotionApp() {
     void fetchPages()
   }, [isAdmin, adminToken])
 
-  function scheduleSave(pageId: number, patch: { title?: string; content?: string; published?: boolean }) {
+  function scheduleSave(
+    pageId: number,
+    patch: { title?: string; content?: string; published?: boolean },
+  ) {
     if (!isAdmin || !adminToken) return
     setSaveState('saving')
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
@@ -162,15 +165,60 @@ export function MotionApp() {
   }
 
   const toolbarItems = [
-    { label: 'H1', icon: Heading1, active: editor?.isActive('heading', { level: 1 }), run: () => editor?.chain().focus().toggleHeading({ level: 1 }).run() },
-    { label: 'H2', icon: Heading2, active: editor?.isActive('heading', { level: 2 }), run: () => editor?.chain().focus().toggleHeading({ level: 2 }).run() },
-    { label: 'Bold', icon: Bold, active: editor?.isActive('bold'), run: () => editor?.chain().focus().toggleBold().run() },
-    { label: 'Italic', icon: Italic, active: editor?.isActive('italic'), run: () => editor?.chain().focus().toggleItalic().run() },
-    { label: 'Strike', icon: Strikethrough, active: editor?.isActive('strike'), run: () => editor?.chain().focus().toggleStrike().run() },
-    { label: 'Bullets', icon: List, active: editor?.isActive('bulletList'), run: () => editor?.chain().focus().toggleBulletList().run() },
-    { label: 'Numbers', icon: ListOrdered, active: editor?.isActive('orderedList'), run: () => editor?.chain().focus().toggleOrderedList().run() },
-    { label: 'Quote', icon: Quote, active: editor?.isActive('blockquote'), run: () => editor?.chain().focus().toggleBlockquote().run() },
-    { label: 'Code', icon: Code, active: editor?.isActive('codeBlock'), run: () => editor?.chain().focus().toggleCodeBlock().run() },
+    {
+      label: 'H1',
+      icon: Heading1,
+      active: editor?.isActive('heading', { level: 1 }),
+      run: () => editor?.chain().focus().toggleHeading({ level: 1 }).run(),
+    },
+    {
+      label: 'H2',
+      icon: Heading2,
+      active: editor?.isActive('heading', { level: 2 }),
+      run: () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
+    },
+    {
+      label: 'Bold',
+      icon: Bold,
+      active: editor?.isActive('bold'),
+      run: () => editor?.chain().focus().toggleBold().run(),
+    },
+    {
+      label: 'Italic',
+      icon: Italic,
+      active: editor?.isActive('italic'),
+      run: () => editor?.chain().focus().toggleItalic().run(),
+    },
+    {
+      label: 'Strike',
+      icon: Strikethrough,
+      active: editor?.isActive('strike'),
+      run: () => editor?.chain().focus().toggleStrike().run(),
+    },
+    {
+      label: 'Bullets',
+      icon: List,
+      active: editor?.isActive('bulletList'),
+      run: () => editor?.chain().focus().toggleBulletList().run(),
+    },
+    {
+      label: 'Numbers',
+      icon: ListOrdered,
+      active: editor?.isActive('orderedList'),
+      run: () => editor?.chain().focus().toggleOrderedList().run(),
+    },
+    {
+      label: 'Quote',
+      icon: Quote,
+      active: editor?.isActive('blockquote'),
+      run: () => editor?.chain().focus().toggleBlockquote().run(),
+    },
+    {
+      label: 'Code',
+      icon: Code,
+      active: editor?.isActive('codeBlock'),
+      run: () => editor?.chain().focus().toggleCodeBlock().run(),
+    },
   ]
 
   return (
@@ -280,7 +328,11 @@ export function MotionApp() {
                         : 'bg-white/10 text-white/75 border border-white/15 hover:bg-white/15'
                     }`}
                   >
-                    {activePage.published ? <Globe className="size-3" /> : <Lock className="size-3" />}
+                    {activePage.published ? (
+                      <Globe className="size-3" />
+                    ) : (
+                      <Lock className="size-3" />
+                    )}
                     {activePage.published ? 'Published' : 'Draft'}
                   </button>
                 </div>

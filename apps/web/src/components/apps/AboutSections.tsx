@@ -20,7 +20,9 @@ export function AboutBioSection() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-ub-orange/40 bg-ub-orange/15 px-2.5 py-0.5 text-[11px] font-medium text-orange-200">
               Available for opportunities
             </span>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white">{profile.fullName}</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white">
+              {profile.fullName}
+            </h1>
             <p className="text-sm font-medium text-ub-orange">{profile.role}</p>
             <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <MapPin className="size-3.5" />
@@ -179,7 +181,9 @@ export function AboutProjectsSection({ projects }: { projects: ProjectItem[] }) 
       <div className="flex items-end justify-between">
         <div>
           <h2 className="text-xl font-bold text-white">Featured Projects</h2>
-          <p className="text-xs text-muted-foreground">{projects.length} projects built and shipped</p>
+          <p className="text-xs text-muted-foreground">
+            {projects.length} projects built and shipped
+          </p>
         </div>
       </div>
 

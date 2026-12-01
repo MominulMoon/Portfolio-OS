@@ -81,7 +81,9 @@ export function NotificationToasts() {
             <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-semibold text-white">{n.title}</div>
               {n.body ? (
-                <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-foreground/80">{n.body}</div>
+                <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-foreground/80">
+                  {n.body}
+                </div>
               ) : null}
             </div>
             <button

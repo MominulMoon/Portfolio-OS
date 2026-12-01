@@ -2,7 +2,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { PROFILE, type ProfileConfig } from '@/config/profile'
 import { applyColorTheme } from '@/config/themes'
 import { api } from '@/lib/api'
-import { playSound, setSoundEnabled as persistSoundEnabled, isSoundEnabled, type SoundKind } from '@/lib/sounds'
+import {
+  playSound,
+  setSoundEnabled as persistSoundEnabled,
+  isSoundEnabled,
+  type SoundKind,
+} from '@/lib/sounds'
 import { HOME_PARTS, makeDirectory, mutateShell } from '@/lib/vfs'
 
 export type AuthMode = 'unauthenticated' | 'guest' | 'admin'
@@ -305,7 +310,9 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     setFocusedWindowId(id)
     setLastLaunch((prev) => ({ id, params, nonce: (prev?.nonce ?? 0) + 1 }))
     playSound('open', volume)
-    void api.api.analytics.event.$post({ json: { eventType: 'app_open', target: id } }).catch(() => {})
+    void api.api.analytics.event
+      .$post({ json: { eventType: 'app_open', target: id } })
+      .catch(() => {})
   }
 
   function closeApp(id: string) {

@@ -15,7 +15,8 @@ type WindowMode = 'normal' | 'maximized' | 'snap-left' | 'snap-right'
 type ResizeAxis = 'e' | 's' | 'se'
 
 export function DesktopWindow({ id, title, zIndex, initialIndex, children }: DesktopWindowProps) {
-  const { focusedWindowId, minimizedWindows, focusApp, minimizeApp, closeApp, notify } = useDesktop()
+  const { focusedWindowId, minimizedWindows, focusApp, minimizeApp, closeApp, notify } =
+    useDesktop()
   const [mode, setMode] = useState<WindowMode>('normal')
   const [snapPreview, setSnapPreview] = useState<'left' | 'right' | null>(null)
   const [position, setPosition] = useState(() => ({
@@ -31,7 +32,12 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
     const url = `${window.location.origin}/?app=${encodeURIComponent(id)}`
     try {
       await navigator.clipboard.writeText(url)
-      notify({ title: 'Link copied', body: url, icon: '/themes/Yaru/status/external-link.svg', sound: 'success' })
+      notify({
+        title: 'Link copied',
+        body: url,
+        icon: '/themes/Yaru/status/external-link.svg',
+        sound: 'success',
+      })
     } catch {
       notify({ title: 'Could not copy link', body: url, sound: 'error' })
     }
@@ -69,7 +75,10 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
   function handleDragMove(event: PointerEvent<HTMLDivElement>) {
     if (!dragOrigin.current) return
     const nextX = Math.max(8, dragOrigin.current.winX + (event.clientX - dragOrigin.current.startX))
-    const nextY = Math.max(30, dragOrigin.current.winY + (event.clientY - dragOrigin.current.startY))
+    const nextY = Math.max(
+      30,
+      dragOrigin.current.winY + (event.clientY - dragOrigin.current.startY),
+    )
     setPosition({ x: nextX, y: nextY })
 
     if (event.clientX <= 28) setSnapPreview('left')
@@ -105,7 +114,8 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
     const dy = event.clientY - startY
     setSize({
       width: axis === 's' ? width : Math.max(400, Math.min(window.innerWidth - 16, width + dx)),
-      height: axis === 'e' ? height : Math.max(300, Math.min(window.innerHeight - 120, height + dy)),
+      height:
+        axis === 'e' ? height : Math.max(300, Math.min(window.innerHeight - 120, height + dy)),
     })
   }
 

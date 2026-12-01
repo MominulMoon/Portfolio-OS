@@ -13,15 +13,20 @@ const eventSchema = z.object({
 })
 
 export const analyticsRoute = new Hono()
-  .post('/event', rateLimit({ windowMs: 60_000, max: 120 }), zValidator('json', eventSchema), async (c) => {
-    const data = c.req.valid('json')
-    try {
-      await db.insert(analyticsEvents).values(data)
-    } catch {
-      // non-blocking analytics
-    }
-    return c.json({ ok: true }, 201)
-  })
+  .post(
+    '/event',
+    rateLimit({ windowMs: 60_000, max: 120 }),
+    zValidator('json', eventSchema),
+    async (c) => {
+      const data = c.req.valid('json')
+      try {
+        await db.insert(analyticsEvents).values(data)
+      } catch {
+        // non-blocking analytics
+      }
+      return c.json({ ok: true }, 201)
+    },
+  )
   .get('/summary', requireAdmin, async (c) => {
     const byTarget = await db
       .select({

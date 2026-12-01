@@ -23,7 +23,14 @@ interface DockItemProps {
   onClick: () => void
 }
 
-function DockItem({ mouseX, title, icon, isOpen = false, isFocused = false, onClick }: DockItemProps) {
+function DockItem({
+  mouseX,
+  title,
+  icon,
+  isOpen = false,
+  isFocused = false,
+  onClick,
+}: DockItemProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const bounceTimerRef = useRef<number | null>(null)
   const [hovered, setHovered] = useState(false)
@@ -72,7 +79,11 @@ function DockItem({ mouseX, title, icon, isOpen = false, isFocused = false, onCl
         type="button"
         style={{ width: size, height: size }}
         animate={bouncing ? { y: [0, -14, 0, -6, 0] } : { y: 0 }}
-        transition={bouncing ? { duration: 0.48, ease: 'easeInOut' } : { type: 'spring', stiffness: 320, damping: 22 }}
+        transition={
+          bouncing
+            ? { duration: 0.48, ease: 'easeInOut' }
+            : { type: 'spring', stiffness: 320, damping: 22 }
+        }
         whileTap={{ scale: 0.92 }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -117,7 +128,8 @@ export function Dock({ apps }: DockProps) {
   const mouseX = useMotionValue(Infinity)
 
   const dockApps = apps.filter(
-    (app) => (!app.adminOnly || authMode === 'admin') && (app.favourite || openWindows.includes(app.id)),
+    (app) =>
+      (!app.adminOnly || authMode === 'admin') && (app.favourite || openWindows.includes(app.id)),
   )
 
   function handleAppClick(app: AppDefinition) {

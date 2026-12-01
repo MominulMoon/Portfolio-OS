@@ -14,10 +14,18 @@ export function parseAllowedOrigins(value = process.env.CORS_ORIGIN ?? ''): stri
 }
 
 function isLoopback(hostname: string): boolean {
-  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1'
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]' ||
+    hostname === '::1'
+  )
 }
 
-export function isAllowedOrigin(origin: string | undefined, allowed = parseAllowedOrigins()): boolean {
+export function isAllowedOrigin(
+  origin: string | undefined,
+  allowed = parseAllowedOrigins(),
+): boolean {
   // No Origin header: same-origin request, curl, server-to-server. Nothing to protect against.
   if (!origin) return true
   if (allowed.includes(origin)) return true
@@ -29,6 +37,7 @@ export function isAllowedOrigin(origin: string | undefined, allowed = parseAllow
     return false
   }
 
-  if (process.env.CORS_ALLOW_VERCEL_PREVIEWS === 'true' && origin.endsWith('.vercel.app')) return true
+  if (process.env.CORS_ALLOW_VERCEL_PREVIEWS === 'true' && origin.endsWith('.vercel.app'))
+    return true
   return false
 }

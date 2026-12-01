@@ -108,7 +108,9 @@ export function CalendarPopover() {
               <Bell className="size-3" />
               Notifications
               {notifications.length ? (
-                <span className="rounded-full bg-white/10 px-1.5 py-px text-[10px]">{notifications.length}</span>
+                <span className="rounded-full bg-white/10 px-1.5 py-px text-[10px]">
+                  {notifications.length}
+                </span>
               ) : null}
             </span>
             {notifications.length ? (
@@ -145,7 +147,11 @@ export function CalendarPopover() {
                     className="group mb-1.5 flex items-start gap-2.5 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-2"
                   >
                     {n.icon ? (
-                      <img src={n.icon} alt="" className="mt-0.5 size-6 shrink-0 rounded-md object-cover" />
+                      <img
+                        src={n.icon}
+                        alt=""
+                        className="mt-0.5 size-6 shrink-0 rounded-md object-cover"
+                      />
                     ) : (
                       <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-ub-orange/20">
                         <Bell className="size-3 text-ub-orange" />
@@ -153,8 +159,14 @@ export function CalendarPopover() {
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-xs font-medium text-white">{n.title}</div>
-                      {n.body ? <div className="mt-0.5 line-clamp-2 text-[11px] text-foreground/75">{n.body}</div> : null}
-                      <div className="mt-0.5 text-[10px] text-muted-foreground">{timeAgo(n.timestamp)}</div>
+                      {n.body ? (
+                        <div className="mt-0.5 line-clamp-2 text-[11px] text-foreground/75">
+                          {n.body}
+                        </div>
+                      ) : null}
+                      <div className="mt-0.5 text-[10px] text-muted-foreground">
+                        {timeAgo(n.timestamp)}
+                      </div>
                     </div>
                     <button
                       type="button"

@@ -16,7 +16,9 @@ export function parseCodeforcesHandle(url: string | undefined | null): string | 
 export function parseGithubHandle(url: string | undefined | null): string | null {
   if (!url) return null
   const match = url.trim().match(/github\.com\/([A-Za-z0-9-]+)(?:\/|$)/i)
-  return match && !['orgs', 'users', 'search', 'marketplace'].includes(match[1].toLowerCase()) ? match[1] : null
+  return match && !['orgs', 'users', 'search', 'marketplace'].includes(match[1].toLowerCase())
+    ? match[1]
+    : null
 }
 
 /**

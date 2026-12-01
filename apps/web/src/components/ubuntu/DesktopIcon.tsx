@@ -74,7 +74,12 @@ export function DesktopIcon({
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
       }`}
     >
-      <img src={icon} alt={title} draggable={false} className="size-11 object-contain drop-shadow" />
+      <img
+        src={icon}
+        alt={title}
+        draggable={false}
+        className="size-11 object-contain drop-shadow"
+      />
       <span className="line-clamp-2 text-[11px] font-medium text-white drop-shadow">{title}</span>
     </motion.button>
   )

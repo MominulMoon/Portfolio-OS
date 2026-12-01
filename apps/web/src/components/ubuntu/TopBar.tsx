@@ -72,7 +72,9 @@ export function TopBar() {
             setMenuOpen(false)
           }}
           className={`h-full border-b-2 px-3 font-medium tracking-wide transition cursor-pointer ${
-            calendarOpen ? 'border-ub-orange text-white' : 'border-transparent hover:border-white/30'
+            calendarOpen
+              ? 'border-ub-orange text-white'
+              : 'border-transparent hover:border-white/30'
           }`}
         >
           {clock}

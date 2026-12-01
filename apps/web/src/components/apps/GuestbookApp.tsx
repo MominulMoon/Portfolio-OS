@@ -57,7 +57,12 @@ export function GuestbookApp() {
       if (!res.ok) {
         const message = 'Could not post note. Please check your input.'
         setError(message)
-        notify({ title: 'Guestbook', body: message, icon: '/themes/Yaru/apps/guestbook.svg', sound: 'error' })
+        notify({
+          title: 'Guestbook',
+          body: message,
+          icon: '/themes/Yaru/apps/guestbook.svg',
+          sound: 'error',
+        })
         return
       }
       const data = await res.json()
@@ -75,7 +80,12 @@ export function GuestbookApp() {
     } catch {
       const message = 'Could not reach the server.'
       setError(message)
-      notify({ title: 'Guestbook', body: message, icon: '/themes/Yaru/apps/guestbook.svg', sound: 'error' })
+      notify({
+        title: 'Guestbook',
+        body: message,
+        icon: '/themes/Yaru/apps/guestbook.svg',
+        sound: 'error',
+      })
     } finally {
       setSubmitting(false)
     }
@@ -146,8 +156,7 @@ export function GuestbookApp() {
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="font-semibold text-white">
-                  {entry.author}{' '}
-                  <span className="font-normal text-ub-orange">· {entry.role}</span>
+                  {entry.author} <span className="font-normal text-ub-orange">· {entry.role}</span>
                 </div>
                 <span className="text-[10px] text-muted-foreground">
                   {new Date(entry.createdAt).toLocaleDateString()}

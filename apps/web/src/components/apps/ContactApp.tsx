@@ -70,7 +70,10 @@ export function ContactApp() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="relative flex h-full w-full flex-col bg-ub-gedit-dark text-sm">
+    <form
+      onSubmit={handleSubmit}
+      className="relative flex h-full w-full flex-col bg-ub-gedit-dark text-sm"
+    >
       {/* Honeypot — hidden from people, tempting for bots. The API silently drops filled submissions. */}
       <input
         type="text"

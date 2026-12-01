@@ -8,6 +8,11 @@
     "dev:api": "pnpm --filter @portfolio/api dev",
     "build": "pnpm --filter @portfolio/api build && pnpm --filter @portfolio/web build",
     "typecheck": "pnpm --filter \"./apps/*\" typecheck",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "db:generate": "pnpm --filter @portfolio/api db:generate",
     "db:migrate": "pnpm --filter @portfolio/api db:migrate",
     "db:push": "pnpm --filter @portfolio/api db:push",
@@ -15,5 +20,9 @@
   },
   "dependencies": {
     "hono": "^4.7.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "vitest": "5.1.2"
   }
 }
