@@ -188,7 +188,9 @@ function DesktopPage() {
       style={{ filter: `brightness(${brightness}%)` }}
       onClick={() => setContextMenu(null)}
       onContextMenu={handleContextMenu}
-      className="relative h-full w-full overflow-hidden select-none"
+      // No `select-none` here on purpose: text inside app windows (emails, project
+      // summaries, terminal output) must stay selectable and copyable.
+      className="relative h-full w-full overflow-hidden"
     >
       <div
         className="absolute inset-0 bg-cover bg-center transition-all duration-300"

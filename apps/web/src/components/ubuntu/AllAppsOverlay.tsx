@@ -28,7 +28,7 @@ export function AllAppsOverlay({ apps }: AllAppsOverlayProps) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           onClick={() => setAllAppsOpen(false)}
-          className="fixed inset-0 top-7 z-50 flex flex-col items-center bg-black/70 p-8 pb-24 backdrop-blur-xl"
+          className="fixed inset-0 top-7 z-50 flex flex-col items-center bg-black/70 p-8 pb-24 backdrop-blur-xl select-none"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 16 }}

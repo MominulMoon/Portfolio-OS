@@ -69,7 +69,7 @@ export function NotificationToasts() {
             exit={{ opacity: 0, x: 90, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 420, damping: 30 }}
             onClick={() => dismissNotification(n.id)}
-            className="pointer-events-auto flex cursor-pointer items-start gap-3 rounded-xl border border-white/15 bg-[#242426]/95 px-3 py-2.5 text-foreground shadow-2xl backdrop-blur-2xl"
+            className="pointer-events-auto flex cursor-pointer items-start gap-3 rounded-xl border border-white/15 bg-[#242426]/95 px-3 py-2.5 text-foreground shadow-2xl backdrop-blur-2xl select-none"
           >
             {n.icon ? (
               <img src={n.icon} alt="" className="mt-0.5 size-8 shrink-0 rounded-lg object-cover" />

@@ -94,7 +94,7 @@ export function CalendarPopover() {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -8, scale: 0.96 }}
       transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-      className="fixed top-8 left-1/2 z-50 flex w-[min(600px,calc(100vw-16px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-white/15 bg-ub-cool-grey/92 shadow-2xl backdrop-blur-2xl sm:flex-row"
+      className="fixed top-8 left-1/2 z-50 flex w-[min(600px,calc(100vw-16px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-white/15 bg-ub-cool-grey/92 shadow-2xl backdrop-blur-2xl select-none sm:flex-row"
     >
       <div className="flex max-h-[calc(100vh-64px)] flex-1 flex-col justify-between border-b border-white/10 p-4 sm:max-h-none sm:border-b-0 sm:border-r">
         <div>

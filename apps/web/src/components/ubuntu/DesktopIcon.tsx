@@ -70,7 +70,7 @@ export function DesktopIcon({
       onPointerUp={handlePointerUp}
       onDoubleClick={onLaunch}
       title={draggable ? `${title} (drag to move, double-click to open)` : title}
-      className={`fixed z-10 flex w-20 flex-col items-center gap-1 rounded-lg p-2 text-center transition-colors hover:bg-white/15 focus:bg-ub-orange/40 focus:outline-none ${
+      className={`fixed z-10 flex w-20 flex-col items-center gap-1 rounded-lg p-2 text-center transition-colors hover:bg-white/15 focus:bg-ub-orange/40 focus:outline-none select-none ${
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
       }`}
     >

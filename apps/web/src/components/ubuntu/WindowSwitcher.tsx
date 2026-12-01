@@ -17,7 +17,7 @@ export function WindowSwitcher({ open, apps, selectedIndex, onSelect }: WindowSw
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 backdrop-blur-sm select-none"
         >
           <div className="flex max-w-[90vw] items-center gap-3 overflow-x-auto rounded-2xl border border-white/20 bg-[#1e1e22]/90 p-4 shadow-2xl backdrop-blur-2xl">
             {apps.map((app, index) => {

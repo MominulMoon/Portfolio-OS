@@ -26,7 +26,7 @@ export function DesktopContextMenu({
           transition={{ type: 'spring', stiffness: 460, damping: 30 }}
           style={{ left: position.x, top: position.y }}
           onClick={(e) => e.stopPropagation()}
-          className="fixed z-50 w-52 origin-top-left rounded-xl border border-white/15 bg-[#242426]/90 py-1.5 text-xs text-foreground shadow-2xl backdrop-blur-2xl"
+          className="fixed z-50 w-52 origin-top-left rounded-xl border border-white/15 bg-[#242426]/90 py-1.5 text-xs text-foreground shadow-2xl backdrop-blur-2xl select-none"
         >
           <button
             type="button"

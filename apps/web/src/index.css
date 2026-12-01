@@ -78,6 +78,11 @@
   body {
     @apply bg-background text-foreground font-sans;
   }
+  /* Accent-coloured selection inside app windows (text there is meant to be copied). */
+  ::selection {
+    background: var(--ub-accent);
+    color: #ffffff;
+  }
 }
 
 .window-scroll::-webkit-scrollbar {
