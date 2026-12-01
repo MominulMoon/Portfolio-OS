@@ -5,14 +5,15 @@ import { z } from 'zod'
 import { db } from '../db/index.js'
 import { analyticsEvents } from '../db/schema.js'
 import { requireAdmin } from '../lib/auth.js'
+import { rateLimit } from '../lib/rate-limit.js'
 
 const eventSchema = z.object({
-  eventType: z.string().min(1).max(40),
-  target: z.string().min(1).max(80),
+  eventType: z.string().trim().min(1).max(40),
+  target: z.string().trim().min(1).max(80),
 })
 
 export const analyticsRoute = new Hono()
-  .post('/event', zValidator('json', eventSchema), async (c) => {
+  .post('/event', rateLimit({ windowMs: 60_000, max: 120 }), zValidator('json', eventSchema), async (c) => {
     const data = c.req.valid('json')
     try {
       await db.insert(analyticsEvents).values(data)

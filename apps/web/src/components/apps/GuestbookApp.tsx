@@ -19,6 +19,8 @@ export function GuestbookApp() {
   const [author, setAuthor] = useState('')
   const [role, setRole] = useState('')
   const [message, setMessage] = useState('')
+  // Honeypot: stays empty for humans, gets filled by bots.
+  const [website, setWebsite] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -49,6 +51,7 @@ export function GuestbookApp() {
           author: author.trim(),
           role: role.trim() || 'Visitor',
           message: message.trim(),
+          website,
         },
       })
       if (!res.ok) {
@@ -68,6 +71,7 @@ export function GuestbookApp() {
       setAuthor('')
       setRole('')
       setMessage('')
+      setWebsite('')
     } catch {
       const message = 'Could not reach the server.'
       setError(message)
@@ -78,11 +82,22 @@ export function GuestbookApp() {
   }
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#18181c] text-foreground">
+    <div className="relative flex h-full w-full flex-col bg-[#18181c] text-foreground">
       <form
         onSubmit={handleSubmit}
         className="space-y-2.5 border-b border-white/10 bg-black/25 p-4"
       >
+        {/* Honeypot — hidden from people, tempting for bots. The API silently drops filled submissions. */}
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          className="absolute -left-[9999px] h-0 w-0 opacity-0"
+        />
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             required

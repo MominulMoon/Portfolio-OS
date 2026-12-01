@@ -3,6 +3,7 @@ import { desc } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { profileInfo } from '../db/schema.js'
 import { getHandles, type Handles } from '../lib/handles.js'
+import { rateLimit } from '../lib/rate-limit.js'
 
 interface CodeforcesStats {
   handle: string
@@ -140,19 +141,23 @@ async function resolveHandles(): Promise<Handles> {
   }
 }
 
-export const statsRoute = new Hono().get('/', async (c) => {
-  const handles = await resolveHandles()
-  const cacheKey = `${handles.codeforces}|${handles.github}`
-  if (cachedStats && cachedStats.key === cacheKey && Date.now() < cachedStats.expiresAt) {
-    return c.json(cachedStats.data)
-  }
+export const statsRoute = new Hono().get(
+  '/',
+  rateLimit({ windowMs: 60_000, max: 60 }),
+  async (c) => {
+    const handles = await resolveHandles()
+    const cacheKey = `${handles.codeforces}|${handles.github}`
+    if (cachedStats && cachedStats.key === cacheKey && Date.now() < cachedStats.expiresAt) {
+      return c.json(cachedStats.data)
+    }
 
-  const [codeforces, github] = await Promise.all([
-    handles.codeforces ? fetchCodeforces(handles.codeforces) : Promise.resolve(null),
-    handles.github ? fetchGithub(handles.github) : Promise.resolve(null),
-  ])
-  const data: StatsPayload = { codeforces, github, fetchedAt: new Date().toISOString() }
+    const [codeforces, github] = await Promise.all([
+      handles.codeforces ? fetchCodeforces(handles.codeforces) : Promise.resolve(null),
+      handles.github ? fetchGithub(handles.github) : Promise.resolve(null),
+    ])
+    const data: StatsPayload = { codeforces, github, fetchedAt: new Date().toISOString() }
 
-  cachedStats = { key: cacheKey, data, expiresAt: Date.now() + CACHE_TTL_MS }
-  return c.json(data)
-})
+    cachedStats = { key: cacheKey, data, expiresAt: Date.now() + CACHE_TTL_MS }
+    return c.json(data)
+  },
+)

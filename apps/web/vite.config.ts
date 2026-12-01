@@ -15,6 +15,9 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  // Load .env from the monorepo root so frontend (VITE_*) and API settings live in one file.
+  // Only VITE_-prefixed variables are exposed to the browser.
+  envDir: path.resolve(__dirname, '../..'),
   server: {
     port: 5173,
     proxy: {

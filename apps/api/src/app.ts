@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
+import { isAllowedOrigin } from './lib/cors.js'
 import { healthRoute } from './routes/health.js'
 import { projectsRoute } from './routes/projects.js'
 import { contactRoute } from './routes/contact.js'
@@ -16,16 +17,19 @@ import { statsRoute } from './routes/stats.js'
 const app = new Hono()
 
 app.use('*', logger())
+app.use('*', async (c, next) => {
+  await next()
+  // API responses are per-visitor; never let a shared cache serve one user's data to another.
+  if (c.req.path.startsWith('/api/')) c.header('Vary', 'Origin')
+})
 app.use(
   '/api/*',
   cors({
-    origin: (origin) => {
-      if (!origin) return '*'
-      if (process.env.CORS_ORIGIN && origin === process.env.CORS_ORIGIN) return origin
-      if (origin.endsWith('.vercel.app') || origin.startsWith('http://localhost:')) return origin
-      return process.env.CORS_ORIGIN ?? origin
-    },
+    // Only explicitly allowed origins are reflected back (see lib/cors.ts).
+    origin: (origin) => (isAllowedOrigin(origin) ? origin || '*' : ''),
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Authorization', 'Content-Type'],
+    maxAge: 600,
   }),
 )
 

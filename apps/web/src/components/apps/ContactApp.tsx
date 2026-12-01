@@ -4,9 +4,12 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useDesktop } from '@/state/desktop-store'
 
-const EMAILJS_SERVICE_ID = 'service_mct6aw4'
-const EMAILJS_TEMPLATE_ID = 'template_046mmig'
-const EMAILJS_PUBLIC_KEY = 'bKL4kJw7SbywtDtGt'
+// EmailJS public keys are intentionally public (they live in the client bundle),
+// but they are configuration, not source: set them per environment via VITE_* vars.
+const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID
+const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
+const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+const emailjsConfigured = Boolean(EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY)
 
 export function ContactApp() {
   const { profile, notify } = useDesktop()
@@ -14,6 +17,8 @@ export function ContactApp() {
   const [email, setEmail] = useState('')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
+  // Honeypot: stays empty for humans, gets filled by bots.
+  const [website, setWebsite] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [feedback, setFeedback] = useState('')
 
@@ -23,22 +28,19 @@ export function ContactApp() {
     setFeedback('')
 
     const [dbResult, emailResult] = await Promise.allSettled([
-      api.api.contact.$post({ json: { name, email, subject, message } }),
-      emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        {
-          from_name: name,
-          from_email: email,
-          subject,
-          message,
-        },
-        EMAILJS_PUBLIC_KEY,
-      ),
+      api.api.contact.$post({ json: { name, email, subject, message, website } }),
+      emailjsConfigured
+        ? emailjs.send(
+            EMAILJS_SERVICE_ID as string,
+            EMAILJS_TEMPLATE_ID as string,
+            { from_name: name, from_email: email, subject, message },
+            EMAILJS_PUBLIC_KEY as string,
+          )
+        : Promise.resolve(null),
     ])
 
     const dbOk = dbResult.status === 'fulfilled' && dbResult.value.ok
-    const emailOk = emailResult.status === 'fulfilled'
+    const emailOk = emailjsConfigured && emailResult.status === 'fulfilled'
 
     if (!dbOk && !emailOk) {
       const message = 'Could not send message. Please try again later.'
@@ -64,10 +66,22 @@ export function ContactApp() {
     setEmail('')
     setSubject('')
     setMessage('')
+    setWebsite('')
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex h-full w-full flex-col bg-ub-gedit-dark text-sm">
+    <form onSubmit={handleSubmit} className="relative flex h-full w-full flex-col bg-ub-gedit-dark text-sm">
+      {/* Honeypot — hidden from people, tempting for bots. The API silently drops filled submissions. */}
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
       <div className="flex items-center justify-between border-b border-white/10 bg-ub-gedit-darker px-4 py-2">
         <span className="font-mono text-xs text-sky-300">Send a Message to {profile.fullName}</span>
         <Button type="submit" size="sm" disabled={status === 'sending'}>

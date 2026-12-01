@@ -3,14 +3,17 @@ import { zValidator } from '@hono/zod-validator'
 import { GoogleGenAI } from '@google/genai'
 import { z } from 'zod'
 import { buildPortfolioContext } from '../lib/portfolio-context.js'
+import { rateLimit } from '../lib/rate-limit.js'
 
 const chatSchema = z.object({
   message: z.string().trim().min(1).max(2000),
   previousInteractionId: z.string().max(200).optional(),
 })
 
+// Each question costs a Gemini call paid for by the owner; cap it per client.
 export const chatRoute = new Hono().post(
   '/',
+  rateLimit({ windowMs: 60_000, max: 20, message: 'Too many questions — please wait a minute before asking M again.' }),
   zValidator('json', chatSchema),
   async (c) => {
     const apiKey = process.env.GEMINI_API_KEY

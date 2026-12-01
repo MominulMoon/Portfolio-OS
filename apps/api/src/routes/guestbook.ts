@@ -5,15 +5,18 @@ import { z } from 'zod'
 import { db } from '../db/index.js'
 import { guestbookEntries } from '../db/schema.js'
 import { requireAdmin } from '../lib/auth.js'
+import { rateLimit } from '../lib/rate-limit.js'
 
+// `website` is a honeypot: real visitors never see or fill it, bots do.
 const createEntrySchema = z.object({
-  author: z.string().min(1).max(60),
-  role: z.string().min(1).max(60).default('Visitor'),
-  message: z.string().min(2).max(400),
+  author: z.string().trim().min(1).max(60),
+  role: z.string().trim().min(1).max(60).default('Visitor'),
+  message: z.string().trim().min(2).max(400),
+  website: z.string().max(500).optional(),
 })
 
 export const guestbookRoute = new Hono()
-  .get('/', async (c) => {
+  .get('/', rateLimit({ windowMs: 60_000, max: 120 }), async (c) => {
     const entries = await db
       .select()
       .from(guestbookEntries)
@@ -21,8 +24,12 @@ export const guestbookRoute = new Hono()
       .limit(50)
     return c.json({ entries })
   })
-  .post('/', zValidator('json', createEntrySchema), async (c) => {
-    const data = c.req.valid('json')
+  .post('/', rateLimit({ windowMs: 10 * 60_000, max: 5, message: 'You have signed the guestbook a lot recently. Please try again later.' }), zValidator('json', createEntrySchema), async (c) => {
+    const { website, ...data } = c.req.valid('json')
+    if (website) {
+      // Pretend success so bots do not learn which field betrayed them.
+      return c.json({ entry: { id: 0, ...data, createdAt: new Date().toISOString() } }, 201)
+    }
     const [created] = await db.insert(guestbookEntries).values(data).returning()
     return c.json({ entry: created }, 201)
   })

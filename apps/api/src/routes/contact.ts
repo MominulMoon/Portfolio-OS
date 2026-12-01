@@ -5,12 +5,15 @@ import { z } from 'zod'
 import { db } from '../db/index.js'
 import { contactMessages } from '../db/schema.js'
 import { requireAdmin } from '../lib/auth.js'
+import { rateLimit } from '../lib/rate-limit.js'
 
+// `website` is a honeypot: real visitors never see or fill it, bots do.
 const contactSchema = z.object({
-  name: z.string().min(1).max(100),
-  email: z.string().email(),
-  subject: z.string().min(1).max(150),
-  message: z.string().min(5).max(2000),
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().email(),
+  subject: z.string().trim().min(1).max(150),
+  message: z.string().trim().min(5).max(2000),
+  website: z.string().max(500).optional(),
 })
 
 export const contactRoute = new Hono()
@@ -21,8 +24,11 @@ export const contactRoute = new Hono()
       .orderBy(desc(contactMessages.createdAt))
     return c.json({ messages })
   })
-  .post('/', zValidator('json', contactSchema), async (c) => {
-    const data = c.req.valid('json')
+  .post('/', rateLimit({ windowMs: 10 * 60_000, max: 5, message: 'Too many messages sent recently. Please try again later.' }), zValidator('json', contactSchema), async (c) => {
+    const { website, ...data } = c.req.valid('json')
+    if (website) {
+      return c.json({ ok: true, id: 0 }, 201)
+    }
     const [saved] = await db.insert(contactMessages).values(data).returning()
     return c.json({ ok: true, id: saved.id }, 201)
   })
