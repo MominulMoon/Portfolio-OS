@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { TiptapMarkdown } from '@/components/ui/TiptapMarkdown'
 import { PROFILE } from '@/config/profile'
 import { api } from '@/lib/api'
+import { useDesktop } from '@/state/desktop-store'
 
 interface ChatMessage {
   id: string
@@ -20,12 +21,28 @@ const SUGGESTIONS = [
 ]
 
 export function MoonGptApp() {
+  const { notify, focusedWindowId, minimizedWindows } = useDesktop()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [interactionId, setInteractionId] = useState<string | undefined>(undefined)
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  // Whether this window is hidden when a reply arrives (read at reply time, not send time).
+  const visibilityRef = useRef({ focusedWindowId, minimizedWindows })
+  visibilityRef.current = { focusedWindowId, minimizedWindows }
+  const isInBackground = () =>
+    visibilityRef.current.focusedWindowId !== 'moon-gpt' || Boolean(visibilityRef.current.minimizedWindows['moon-gpt'])
+
+  function toPlainText(markdown: string): string {
+    return markdown
+      .replace(/```[\s\S]*?```/g, ' [code] ')
+      .replace(/[#*_`>~]+/g, '')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim()
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -50,7 +67,9 @@ export function MoonGptApp() {
 
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null
-        setError(body?.error ?? 'Could not get a reply from Moon GPT.')
+        const message = body?.error ?? 'Could not get a reply from Moon GPT.'
+        setError(message)
+        if (isInBackground()) notify({ title: 'M could not reply', body: message, sound: 'error' })
         return
       }
 
@@ -60,8 +79,18 @@ export function MoonGptApp() {
         ...prev,
         { id: `a-${Date.now()}`, role: 'assistant', text: data.reply },
       ])
+      if (isInBackground()) {
+        const preview = toPlainText(data.reply)
+        notify({
+          title: 'M replied',
+          body: preview.length > 140 ? `${preview.slice(0, 140)}…` : preview,
+          icon: '/themes/Yaru/apps/moon-gpt.svg',
+        })
+      }
     } catch {
-      setError('Could not reach the Hono API server. Make sure pnpm dev is running.')
+      const message = 'Could not reach the Hono API server. Make sure pnpm dev is running.'
+      setError(message)
+      if (isInBackground()) notify({ title: 'M is unreachable', body: message, sound: 'error' })
     } finally {
       setLoading(false)
     }

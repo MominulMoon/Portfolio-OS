@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { PROFILE, type ProfileConfig } from '@/config/profile'
 import { applyColorTheme } from '@/config/themes'
 import { api } from '@/lib/api'
+import { playSound, setSoundEnabled as persistSoundEnabled, isSoundEnabled, type SoundKind } from '@/lib/sounds'
 import { HOME_PARTS, makeDirectory, mutateShell } from '@/lib/vfs'
 
 export type AuthMode = 'unauthenticated' | 'guest' | 'admin'
@@ -17,6 +18,24 @@ export interface AppLaunch {
   params: Record<string, unknown>
   /** Increments on every launch so apps can react even when already open. */
   nonce: number
+}
+
+/** A GNOME-style notification: shown as a toast and kept in the calendar/message tray. */
+export interface AppNotification {
+  id: string
+  title: string
+  body?: string
+  /** Image URL (e.g. an app icon); falls back to a bell icon. */
+  icon?: string
+  timestamp: number
+}
+
+export interface NotifyInput {
+  title: string
+  body?: string
+  icon?: string
+  /** Sound to play. Omit for the default notification chime, `false` for silent. */
+  sound?: SoundKind | false
 }
 
 interface DesktopContextValue {
@@ -40,6 +59,14 @@ interface DesktopContextValue {
   setBrightness: (value: number) => void
   volume: number
   setVolume: (value: number) => void
+  soundsEnabled: boolean
+  setSoundsEnabled: (value: boolean) => void
+  notifications: AppNotification[]
+  notify: (input: NotifyInput) => void
+  dismissNotification: (id: string) => void
+  clearNotifications: () => void
+  dnd: boolean
+  setDnd: (value: boolean) => void
   isBooting: boolean
   isShutDown: boolean
   shutDown: () => void
@@ -60,6 +87,34 @@ interface DesktopContextValue {
 
 const DesktopContext = createContext<DesktopContextValue | null>(null)
 
+function readNumber(key: string, fallback: number, min: number, max: number): number {
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw === null) return fallback
+    const value = Number(raw)
+    return Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw === null ? fallback : raw === '1'
+  } catch {
+    return fallback
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // storage unavailable — the setting still applies for this session
+  }
+}
+
 export function DesktopProvider({ children }: { children: ReactNode }) {
   const [authMode, setAuthMode] = useState<AuthMode>(() => {
     const saved = sessionStorage.getItem('ub-auth-mode')
@@ -77,8 +132,11 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const [themeId, setThemeIdState] = useState(
     () => localStorage.getItem('ub-theme') ?? 'ubuntu-orange',
   )
-  const [brightness, setBrightness] = useState(100)
-  const [volume, setVolume] = useState(75)
+  const [brightness, setBrightnessState] = useState(() => readNumber('ub-brightness', 100, 45, 100))
+  const [volume, setVolumeState] = useState(() => readNumber('ub-volume', 75, 0, 100))
+  const [soundsEnabled, setSoundsEnabledState] = useState(() => isSoundEnabled())
+  const [dnd, setDndState] = useState(() => readFlag('ub-dnd', false))
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [isBooting, setIsBooting] = useState(() => !sessionStorage.getItem('ub-booted'))
   const [isShutDown, setIsShutDown] = useState(false)
   const [openWindows, setOpenWindows] = useState<string[]>(['moon-gpt'])
@@ -148,7 +206,16 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     setAdminToken(null)
     sessionStorage.setItem('ub-auth-mode', 'guest')
     sessionStorage.removeItem('ub-admin-token')
+    playSound('login', volume)
     openApp('moon-gpt')
+    window.setTimeout(() => {
+      notify({
+        title: `Welcome, Guest`,
+        body: `You are on ${PROFILE.firstName}'s desktop. Open apps from the Dock, double-click desktop icons, or press Ctrl+Alt+T for a terminal.`,
+        icon: PROFILE.avatarUrl,
+        sound: false,
+      })
+    }, 600)
   }
 
   async function loginAsAdmin(password: string) {
@@ -156,6 +223,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       const res = await api.api.auth.login.$post({ json: { password } })
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null
+        playSound('error', volume)
         return { ok: false, error: body?.error ?? 'Invalid admin password' }
       }
       const data = await res.json()
@@ -163,18 +231,30 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       setAuthMode('admin')
       sessionStorage.setItem('ub-auth-mode', 'admin')
       sessionStorage.setItem('ub-admin-token', data.token)
+      playSound('login', volume)
       openApp('moon-gpt')
+      window.setTimeout(() => {
+        notify({
+          title: 'Logged in as Administrator',
+          body: 'Admin Studio is available from the top bar. Changes are saved to PostgreSQL.',
+          icon: '/themes/Yaru/apps/admin.svg',
+          sound: false,
+        })
+      }, 600)
       return { ok: true }
     } catch {
+      playSound('error', volume)
       return { ok: false, error: 'Could not reach the Hono API server' }
     }
   }
 
   function logout() {
+    playSound('logout', volume)
     setAuthMode('unauthenticated')
     setAdminToken(null)
     sessionStorage.removeItem('ub-auth-mode')
     sessionStorage.removeItem('ub-admin-token')
+    setNotifications([])
   }
 
   function setProfileData(next: Partial<ProfileConfig>) {
@@ -224,6 +304,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     setMinimizedWindows((prev) => ({ ...prev, [id]: false }))
     setFocusedWindowId(id)
     setLastLaunch((prev) => ({ id, params, nonce: (prev?.nonce ?? 0) + 1 }))
+    playSound('open', volume)
     void api.api.analytics.event.$post({ json: { eventType: 'app_open', target: id } }).catch(() => {})
   }
 
@@ -254,7 +335,55 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     return mutateShell((shell) => makeDirectory(shell, [...HOME_PARTS, 'Desktop', trimmed]))
   }
 
+  function setVolume(value: number) {
+    const next = Math.max(0, Math.min(100, value))
+    setVolumeState(next)
+    writeStorage('ub-volume', String(next))
+  }
+
+  function setBrightness(value: number) {
+    const next = Math.max(45, Math.min(100, value))
+    setBrightnessState(next)
+    writeStorage('ub-brightness', String(next))
+  }
+
+  function setSoundsEnabled(value: boolean) {
+    setSoundsEnabledState(value)
+    persistSoundEnabled(value)
+    if (value) playSound('notify', volume)
+  }
+
+  function setDnd(value: boolean) {
+    setDndState(value)
+    writeStorage('ub-dnd', value ? '1' : '0')
+  }
+
+  /** Queue a notification. It is always recorded in the message tray; toasts and
+   *  sounds are suppressed while Do Not Disturb is on. */
+  function notify(input: NotifyInput) {
+    const notification: AppNotification = {
+      id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      title: input.title,
+      body: input.body,
+      icon: input.icon,
+      timestamp: Date.now(),
+    }
+    setNotifications((prev) => [notification, ...prev].slice(0, 50))
+    if (!dnd && input.sound !== false) {
+      playSound(input.sound ?? 'notify', volume)
+    }
+  }
+
+  function dismissNotification(id: string) {
+    setNotifications((prev) => prev.filter((n) => n.id !== id))
+  }
+
+  function clearNotifications() {
+    setNotifications([])
+  }
+
   function shutDown() {
+    playSound('logout', volume)
     setIsShutDown(true)
   }
 
@@ -286,6 +415,14 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
         setBrightness,
         volume,
         setVolume,
+        soundsEnabled,
+        setSoundsEnabled,
+        notifications,
+        notify,
+        dismissNotification,
+        clearNotifications,
+        dnd,
+        setDnd,
         isBooting,
         isShutDown,
         shutDown,

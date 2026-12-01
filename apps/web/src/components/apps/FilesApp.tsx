@@ -35,6 +35,7 @@ import {
   writeTextFile,
   type FsFile,
   type FsNode,
+  type TrashEntry,
 } from '@/lib/vfs'
 import { useDesktop } from '@/state/desktop-store'
 
@@ -73,7 +74,7 @@ function EntryIcon({ name, node }: { name: string; node: FsNode }) {
 }
 
 export function FilesApp() {
-  const { lastLaunch, openApp } = useDesktop()
+  const { lastLaunch, openApp, notify } = useDesktop()
   const shell = useShell()
 
   const [place, setPlace] = useState<Place>('files')
@@ -184,13 +185,19 @@ export function FilesApp() {
   function moveToTrash(name: string) {
     const result = mutateShell((snapshot) => trashNode(snapshot, [...path, name]))
     setError(result.ok ? '' : result.error)
-    if (result.ok && selected === name) setSelected(null)
-    if (preview?.name === name) setPreview(null)
+    if (result.ok) {
+      notify({ title: 'Moved to Trash', body: `${name} — restore it from the Trash app.`, sound: 'trash' })
+      if (selected === name) setSelected(null)
+      if (preview?.name === name) setPreview(null)
+    }
   }
 
-  function restore(id: string) {
-    const result = mutateShell((snapshot) => restoreFromTrash(snapshot, id))
+  function restore(entry: TrashEntry) {
+    const result = mutateShell((snapshot) => restoreFromTrash(snapshot, entry.id))
     setError(result.ok ? '' : result.error)
+    if (result.ok) {
+      notify({ title: 'Restored', body: `${entry.name} is back in ${entry.originalPath}.`, sound: 'success' })
+    }
   }
 
   function deleteForever(id: string) {
@@ -377,7 +384,7 @@ export function FilesApp() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => restore(entry.id)}
+                      onClick={() => restore(entry)}
                       title="Restore to original location"
                       className="rounded p-1.5 text-muted-foreground hover:bg-white/10 hover:text-emerald-300 cursor-pointer"
                     >

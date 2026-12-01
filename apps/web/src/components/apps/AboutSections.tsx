@@ -262,7 +262,13 @@ export function AboutProjectsSection({ projects }: { projects: ProjectItem[] }) 
 }
 
 export function AboutResumeSection() {
-  const { profile } = useDesktop()
+  const { profile, notify } = useDesktop()
+  const announceDownload = () =>
+    notify({
+      title: 'Downloading CV',
+      body: 'MD-Moon-Babu-CV.pdf — check your browser downloads.',
+      icon: '/themes/Yaru/status/download.svg',
+    })
   return (
     <div className="mx-auto flex h-full max-w-3xl flex-col space-y-4">
       <div className="flex items-center justify-between">
@@ -272,7 +278,7 @@ export function AboutResumeSection() {
         </div>
         {profile.resumeUrl ? (
           <Button asChild size="sm">
-            <a href={profile.resumeUrl} download="MD-Moon-Babu-CV.pdf">
+            <a href={profile.resumeUrl} download="MD-Moon-Babu-CV.pdf" onClick={announceDownload}>
               <Download className="size-3.5" />
               Download CV
             </a>

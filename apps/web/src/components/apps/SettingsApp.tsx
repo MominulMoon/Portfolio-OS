@@ -11,7 +11,7 @@ import { useDesktop } from '@/state/desktop-store'
 type SettingsTab = 'background' | 'appearance' | 'system'
 
 export function SettingsApp() {
-  const { wallpaper, setWallpaper, themeId, setThemeId } = useDesktop()
+  const { wallpaper, setWallpaper, themeId, setThemeId, soundsEnabled, setSoundsEnabled } = useDesktop()
   const [tab, setTab] = useState<SettingsTab>('background')
 
   const activeWallpaper = PROFILE.wallpapers.find((w) => w.id === wallpaper) ?? PROFILE.wallpapers[0]
@@ -178,6 +178,30 @@ export function SettingsApp() {
                     </motion.button>
                   )
                 })}
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-4 py-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">System sounds</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Login chime, app launch blips and notification alerts. Volume follows the top-bar slider.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={soundsEnabled}
+                  onClick={() => setSoundsEnabled(!soundsEnabled)}
+                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                    soundsEnabled ? 'bg-ub-orange' : 'bg-white/20'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform ${
+                      soundsEnabled ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
               </div>
             </motion.div>
           ) : (

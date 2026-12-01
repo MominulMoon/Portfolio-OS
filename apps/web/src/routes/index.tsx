@@ -10,6 +10,7 @@ import { DesktopWindow } from '@/components/ubuntu/DesktopWindow'
 import { Dock } from '@/components/ubuntu/Dock'
 import { LoginScreen } from '@/components/ubuntu/LoginScreen'
 import { MobileShell } from '@/components/ubuntu/MobileShell'
+import { NotificationToasts } from '@/components/ubuntu/NotificationToasts'
 import { TopBar } from '@/components/ubuntu/TopBar'
 import { WindowSwitcher } from '@/components/ubuntu/WindowSwitcher'
 import { APPS, type AppDefinition } from '@/config/apps'
@@ -177,6 +178,7 @@ function DesktopPage() {
           <LoginScreen />
         </AnimatePresence>
         <BootScreen />
+        <NotificationToasts />
       </div>
     )
   }
@@ -313,6 +315,8 @@ function DesktopPage() {
       </AnimatePresence>
 
       <BootScreen />
+
+      <NotificationToasts />
     </div>
   )
 }

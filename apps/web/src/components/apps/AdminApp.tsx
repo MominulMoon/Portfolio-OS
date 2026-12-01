@@ -20,6 +20,7 @@ export function AdminApp() {
     setProfileData,
     bumpProjectsVersion,
     resetIconPositions,
+    notify,
   } = useDesktop()
 
   const [tab, setTab] = useState<AdminTab>('projects')
@@ -76,7 +77,9 @@ export function AdminApp() {
       )
 
       if (!res.ok) {
-        setErrorMsg('Failed to update profile in PostgreSQL.')
+        const message = 'Failed to update profile in PostgreSQL.'
+        setErrorMsg(message)
+        notify({ title: 'Profile not saved', body: message, sound: 'error' })
         return
       }
 
@@ -91,9 +94,13 @@ export function AdminApp() {
         codeforcesUrl,
         bio,
       })
-      setStatusMsg('Profile info updated in PostgreSQL.')
+      const message = 'Profile info updated in PostgreSQL.'
+      setStatusMsg(message)
+      notify({ title: 'Profile updated', body: message, icon: '/themes/Yaru/apps/admin.svg', sound: 'success' })
     } catch {
-      setErrorMsg('Could not reach the Hono API server.')
+      const message = 'Could not reach the Hono API server.'
+      setErrorMsg(message)
+      notify({ title: 'Profile not saved', body: message, sound: 'error' })
     } finally {
       setSaving(false)
     }

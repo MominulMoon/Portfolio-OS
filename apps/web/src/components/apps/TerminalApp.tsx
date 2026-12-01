@@ -45,7 +45,7 @@ function loadScrollback(): TerminalLine[] {
 }
 
 export function TerminalApp() {
-  const { closeApp, openApp, setThemeId, themeId, profile, authMode } = useDesktop()
+  const { closeApp, openApp, setThemeId, themeId, profile, authMode, notify } = useDesktop()
   const shell = useShell()
   const [lines, setLines] = useState<TerminalLine[]>(() => {
     const saved = loadScrollback()
@@ -174,6 +174,7 @@ export function TerminalApp() {
       const match = COLOR_THEMES.find((t) => t.id === arg || t.name.toLowerCase() === arg.toLowerCase())
       if (!match) return appendLine(fullPrompt, `Theme "${arg}" not found. Available: ${names}`)
       setThemeId(match.id)
+      notify({ title: 'Theme switched', body: `The colour theme is now ${match.name}.`, icon: '/themes/Yaru/apps/gnome-control-center.png' })
       appendLine(fullPrompt, `Switched OS theme to ${match.name}.`)
       return
     }

@@ -7,7 +7,9 @@ import {
   restoreFromTrash,
   useShell,
   type FsNode,
+  type TrashEntry,
 } from '@/lib/vfs'
+import { useDesktop } from '@/state/desktop-store'
 
 function entryIcon(node: FsNode) {
   if (node.type === 'dir') return <img src="/themes/Yaru/system/folder.png" alt="" className="size-12 object-contain drop-shadow" />
@@ -19,7 +21,22 @@ function entryIcon(node: FsNode) {
 /** The Trash is fed by `rm` in the Terminal and "Move to Trash" in Files. */
 export function TrashApp() {
   const shell = useShell()
+  const { notify } = useDesktop()
   const items = shell.trash
+
+  function empty() {
+    mutateShell(emptyTrash)
+    notify({ title: 'Trash emptied', body: `${items.length} item${items.length === 1 ? '' : 's'} deleted permanently.`, sound: false })
+  }
+
+  function restore(entry: TrashEntry) {
+    const result = mutateShell((snapshot) => restoreFromTrash(snapshot, entry.id))
+    if (result.ok) {
+      notify({ title: 'Restored', body: `${entry.name} is back in ${entry.originalPath}.`, sound: 'success' })
+    } else {
+      notify({ title: 'Could not restore', body: result.error, sound: 'error' })
+    }
+  }
 
   return (
     <div className="flex h-full w-full flex-col bg-ub-cool-grey text-foreground">
@@ -31,7 +48,7 @@ export function TrashApp() {
             {items.length} item{items.length === 1 ? '' : 's'}
           </span>
         </span>
-        <Button size="sm" variant="secondary" disabled={items.length === 0} onClick={() => mutateShell(emptyTrash)}>
+        <Button size="sm" variant="secondary" disabled={items.length === 0} onClick={empty}>
           <Trash2 className="size-3.5" />
           Empty Trash
         </Button>
@@ -64,7 +81,7 @@ export function TrashApp() {
               <div className="mt-1 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                 <button
                   type="button"
-                  onClick={() => mutateShell((snapshot) => restoreFromTrash(snapshot, item.id))}
+                  onClick={() => restore(item)}
                   title="Restore to original location"
                   className="rounded-md bg-white/10 p-1.5 text-foreground hover:bg-emerald-500/25 hover:text-emerald-200 cursor-pointer"
                 >

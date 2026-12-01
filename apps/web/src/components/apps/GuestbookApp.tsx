@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { useDesktop } from '@/state/desktop-store'
 
 interface GuestbookEntry {
   id: number
@@ -13,6 +14,7 @@ interface GuestbookEntry {
 }
 
 export function GuestbookApp() {
+  const { notify } = useDesktop()
   const [entries, setEntries] = useState<GuestbookEntry[]>([])
   const [author, setAuthor] = useState('')
   const [role, setRole] = useState('')
@@ -50,16 +52,26 @@ export function GuestbookApp() {
         },
       })
       if (!res.ok) {
-        setError('Could not post note. Please check your input.')
+        const message = 'Could not post note. Please check your input.'
+        setError(message)
+        notify({ title: 'Guestbook', body: message, icon: '/themes/Yaru/apps/guestbook.svg', sound: 'error' })
         return
       }
       const data = await res.json()
       setEntries((prev) => [data.entry, ...prev])
+      notify({
+        title: 'Guestbook signed',
+        body: `Thanks, ${data.entry.author}! Your note is now visible to every visitor.`,
+        icon: '/themes/Yaru/apps/guestbook.svg',
+        sound: 'success',
+      })
       setAuthor('')
       setRole('')
       setMessage('')
     } catch {
-      setError('Could not reach the server.')
+      const message = 'Could not reach the server.'
+      setError(message)
+      notify({ title: 'Guestbook', body: message, icon: '/themes/Yaru/apps/guestbook.svg', sound: 'error' })
     } finally {
       setSubmitting(false)
     }

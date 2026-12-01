@@ -9,7 +9,7 @@ const EMAILJS_TEMPLATE_ID = 'template_046mmig'
 const EMAILJS_PUBLIC_KEY = 'bKL4kJw7SbywtDtGt'
 
 export function ContactApp() {
-  const { profile } = useDesktop()
+  const { profile, notify } = useDesktop()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [subject, setSubject] = useState('')
@@ -41,19 +41,24 @@ export function ContactApp() {
     const emailOk = emailResult.status === 'fulfilled'
 
     if (!dbOk && !emailOk) {
+      const message = 'Could not send message. Please try again later.'
       setStatus('error')
-      setFeedback('Could not send message. Please try again later.')
+      setFeedback(message)
+      notify({ title: 'Message not sent', body: message, sound: 'error' })
       return
     }
 
     setStatus('sent')
+    let summary = ''
     if (dbOk && emailOk) {
-      setFeedback('Sent via EmailJS and saved to Admin Inbox (PostgreSQL).')
+      summary = 'Sent via EmailJS and saved to Admin Inbox (PostgreSQL).'
     } else if (emailOk) {
-      setFeedback('Sent via EmailJS.')
+      summary = 'Sent via EmailJS.'
     } else {
-      setFeedback('Saved to Admin Inbox (PostgreSQL).')
+      summary = 'Saved to Admin Inbox (PostgreSQL).'
     }
+    setFeedback(summary)
+    notify({ title: `Message sent to ${profile.firstName}`, body: summary, sound: 'success' })
 
     setName('')
     setEmail('')
