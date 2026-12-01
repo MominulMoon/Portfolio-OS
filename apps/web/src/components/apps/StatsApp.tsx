@@ -77,7 +77,7 @@ function Sparkline({ history }: { history: Array<{ newRating: number }> }) {
 }
 
 export function StatsApp() {
-  const { themeId } = useDesktop()
+  const { themeId, profile } = useDesktop()
   const [data, setData] = useState<StatsData | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -127,12 +127,15 @@ export function StatsApp() {
         <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <a
-              href="https://codeforces.com/profile/Mominul_Moon"
+              href={profile.codeforcesUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-ub-orange"
             >
-              Codeforces <span className="font-mono text-xs text-muted-foreground">@Mominul_Moon</span>
+              Codeforces{' '}
+              <span className="font-mono text-xs text-muted-foreground">
+                @{cf?.handle ?? profile.codeforcesUrl.split('/').filter(Boolean).pop()}
+              </span>
               <ExternalLink className="size-3.5" />
             </a>
             {cf ? (
@@ -172,18 +175,21 @@ export function StatsApp() {
         {/* GitHub */}
         <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <a
-            href="https://github.com/MominulMoon"
+            href={profile.githubUrl}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-ub-orange"
           >
-            GitHub <span className="font-mono text-xs text-muted-foreground">@MominulMoon</span>
+            GitHub{' '}
+            <span className="font-mono text-xs text-muted-foreground">
+              @{gh?.handle ?? profile.githubUrl.split('/').filter(Boolean).pop()}
+            </span>
             <ExternalLink className="size-3.5" />
           </a>
 
           <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/30 p-3">
             <img
-              src={`https://ghchart.rshah.org/${chartHex}/MominulMoon`}
+              src={`https://ghchart.rshah.org/${chartHex}/${encodeURIComponent(gh?.handle ?? profile.githubUrl.split('/').filter(Boolean).pop() ?? '')}`}
               alt="GitHub contribution chart"
               className="mx-auto min-w-[520px] w-full"
             />

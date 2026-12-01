@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/app.ts",
       "default": "./dist/app.js"
+    },
+    "./config": {
+      "types": "./src/lib/profile.ts",
+      "default": "./src/lib/profile.ts"
     }
   },
   "scripts": {
