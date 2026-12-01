@@ -1,5 +1,6 @@
 import { Suspense, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
+import { Link2 } from 'lucide-react'
 import { useDesktop } from '@/state/desktop-store'
 
 interface DesktopWindowProps {
@@ -14,7 +15,7 @@ type WindowMode = 'normal' | 'maximized' | 'snap-left' | 'snap-right'
 type ResizeAxis = 'e' | 's' | 'se'
 
 export function DesktopWindow({ id, title, zIndex, initialIndex, children }: DesktopWindowProps) {
-  const { focusedWindowId, minimizedWindows, focusApp, minimizeApp, closeApp } = useDesktop()
+  const { focusedWindowId, minimizedWindows, focusApp, minimizeApp, closeApp, notify } = useDesktop()
   const [mode, setMode] = useState<WindowMode>('normal')
   const [snapPreview, setSnapPreview] = useState<'left' | 'right' | null>(null)
   const [position, setPosition] = useState(() => ({
@@ -25,6 +26,16 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
     width: Math.min(840, window.innerWidth - 48),
     height: Math.min(540, window.innerHeight - 140),
   }))
+
+  async function copyLink() {
+    const url = `${window.location.origin}/?app=${encodeURIComponent(id)}`
+    try {
+      await navigator.clipboard.writeText(url)
+      notify({ title: 'Link copied', body: url, icon: '/themes/Yaru/status/external-link.svg', sound: 'success' })
+    } catch {
+      notify({ title: 'Could not copy link', body: url, sound: 'error' })
+    }
+  }
 
   const dragOrigin = useRef<{ startX: number; startY: number; winX: number; winY: number } | null>(
     null,
@@ -153,6 +164,15 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
           <div className="w-16" />
           <span className="truncate">{title}</span>
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void copyLink()}
+              title="Copy link to this window"
+              aria-label="Copy link to this window"
+              className="mr-1 hidden size-5 items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/25 hover:text-white cursor-pointer sm:flex"
+            >
+              <Link2 className="size-3" />
+            </button>
             <button
               type="button"
               onClick={() => minimizeApp(id)}

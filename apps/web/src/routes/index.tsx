@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
@@ -19,8 +19,10 @@ import { getNode, HOME_PARTS, useShell } from '@/lib/vfs'
 import { useDesktop } from '@/state/desktop-store'
 
 export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>): { app?: string } =>
-    typeof search.app === 'string' ? { app: search.app } : {},
+  validateSearch: (search: Record<string, unknown>): { app?: string; tab?: string } => ({
+    ...(typeof search.app === 'string' ? { app: search.app } : {}),
+    ...(typeof search.tab === 'string' ? { tab: search.tab } : {}),
+  }),
   component: DesktopPage,
 })
 
@@ -47,13 +49,15 @@ function useIsMobile() {
 }
 
 function DesktopPage() {
-  const { app: initialApp } = Route.useSearch()
+  const { app: initialApp, tab: initialTab } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const isMobile = useIsMobile()
   const {
     authMode,
     wallpaper,
     brightness,
     openWindows,
+    focusedWindowId,
     iconPositions,
     updateIconPosition,
     openApp,
@@ -88,11 +92,24 @@ function DesktopPage() {
       .sort((a, b) => a.localeCompare(b))
   }, [shell.root])
 
+  // Deep link (?app=about&tab=projects): open the app only if it is not already open,
+  // so focusing a window (which updates the URL) never re-launches it.
+  const openWindowsRef = useRef(openWindows)
+  openWindowsRef.current = openWindows
   useEffect(() => {
-    if (initialApp && APPS.some((a) => a.id === initialApp && !a.externalUrl)) {
-      openApp(initialApp)
-    }
-  }, [initialApp])
+    if (!initialApp) return
+    if (!APPS.some((a) => a.id === initialApp && a.component)) return
+    if (openWindowsRef.current.includes(initialApp)) return
+    openApp(initialApp, initialTab ? { tab: initialTab } : {})
+  }, [initialApp, initialTab])
+
+  // Keep the address bar shareable: it always points at the focused window.
+  useEffect(() => {
+    if (authMode === 'unauthenticated') return
+    const target = focusedWindowId && openWindows.includes(focusedWindowId) ? focusedWindowId : ''
+    if (target === (initialApp ?? '')) return
+    void navigate({ to: '/', search: target ? { app: target } : {}, replace: true })
+  }, [focusedWindowId, openWindows, initialApp, authMode, navigate])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

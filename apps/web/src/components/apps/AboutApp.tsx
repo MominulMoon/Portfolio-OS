@@ -22,9 +22,19 @@ const TABS: Array<{ id: AboutTab; label: string; icon: string }> = [
 ]
 
 export function AboutApp() {
-  const { projectsVersion } = useDesktop()
+  const { projectsVersion, lastLaunch } = useDesktop()
   const [activeTab, setActiveTab] = useState<AboutTab>('about')
   const [dbProjects, setDbProjects] = useState<ProjectItem[]>([])
+
+  // Deep link support: /?app=about&tab=projects opens straight on that tab.
+  useEffect(() => {
+    const launch = lastLaunch
+    if (!launch || launch.id !== 'about') return
+    const tab = launch.params.tab
+    if (typeof tab === 'string' && TABS.some((t) => t.id === tab)) {
+      setActiveTab(tab as AboutTab)
+    }
+  }, [lastLaunch])
 
   useEffect(() => {
     let mounted = true

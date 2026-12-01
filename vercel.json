@@ -14,7 +14,7 @@
       "destination": "/api"
     },
     {
-      "source": "/((?!api/|games/|themes/|images/|files/|assets/).*)",
+      "source": "/((?!api/|games/|themes/|images/|files/|assets/|icons/|about/|projects/|robots.txt|sitemap.xml).*)",
       "destination": "/index.html"
     }
   ]
