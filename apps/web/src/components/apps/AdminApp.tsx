@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { BarChart3, FolderPlus, Inbox, MessageSquare, RotateCcw, Save, UserCog } from 'lucide-react'
 import {
+  BarChart3,
+  FolderPlus,
+  Gauge,
+  Inbox,
+  MessageSquare,
+  RotateCcw,
+  Save,
+  UserCog,
+} from 'lucide-react'
+import {
+  AdminAiLimitPanel,
   AdminAnalyticsPanel,
   AdminGuestbookPanel,
   AdminInboxPanel,
@@ -10,7 +20,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useDesktop } from '@/state/desktop-store'
 
-type AdminTab = 'projects' | 'profile' | 'inbox' | 'guestbook' | 'analytics'
+type AdminTab = 'projects' | 'profile' | 'inbox' | 'guestbook' | 'analytics' | 'ai-limit'
 
 export function AdminApp() {
   const {
@@ -117,6 +127,7 @@ export function AdminApp() {
     { id: 'inbox', label: 'Contact Inbox', icon: Inbox },
     { id: 'guestbook', label: 'Guestbook', icon: MessageSquare },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'ai-limit', label: 'M AI Limit', icon: Gauge },
   ]
 
   return (
@@ -252,6 +263,8 @@ export function AdminApp() {
           <AdminInboxPanel token={adminToken} />
         ) : tab === 'guestbook' ? (
           <AdminGuestbookPanel token={adminToken} />
+        ) : tab === 'ai-limit' ? (
+          <AdminAiLimitPanel token={adminToken} />
         ) : (
           <AdminAnalyticsPanel token={adminToken} />
         )}

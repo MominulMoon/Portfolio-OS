@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { BarChart3, Inbox, MessageSquare, Trash2 } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { BarChart3, Gauge, Inbox, MessageSquare, Save, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 
 interface ContactMsg {
@@ -22,6 +23,14 @@ interface GuestEntry {
 interface AnalyticsSummary {
   totalEvents: number
   breakdown: Array<{ eventType: string; target: string; count: number }>
+}
+
+interface ChatLimitStats {
+  dailyLimit: number
+  minuteLimit: number
+  todayMessages: number
+  todayUsers: number
+  resetsAt: string
 }
 
 export function AdminInboxPanel({ token }: { token: string }) {
@@ -209,6 +218,140 @@ export function AdminAnalyticsPanel({ token }: { token: string }) {
           ))
         )}
       </div>
+    </div>
+  )
+}
+
+export function AdminAiLimitPanel({ token }: { token: string }) {
+  const [stats, setStats] = useState<ChatLimitStats | null>(null)
+  const [dailyLimitInput, setDailyLimitInput] = useState('6')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [statusMsg, setStatusMsg] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
+
+  useEffect(() => {
+    setLoading(true)
+    api.api.chat.admin.stats
+      .$get({}, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setStats(data)
+          setDailyLimitInput(String(data.dailyLimit))
+        }
+      })
+      .catch(() => {
+        setErrorMsg('Could not load AI limit stats.')
+      })
+      .finally(() => setLoading(false))
+  }, [token])
+
+  async function handleSave(event: FormEvent) {
+    event.preventDefault()
+    const parsed = Number.parseInt(dailyLimitInput, 10)
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 500) {
+      setErrorMsg('Enter a whole number between 1 and 500.')
+      return
+    }
+
+    setSaving(true)
+    setStatusMsg('')
+    setErrorMsg('')
+    try {
+      const res = await api.api.chat.admin.limit.$put(
+        { json: { dailyLimit: parsed } },
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      if (!res.ok) {
+        setErrorMsg('Failed to update daily limit.')
+        return
+      }
+      const data = await res.json()
+      setStats((prev) => (prev ? { ...prev, dailyLimit: data.dailyLimit } : prev))
+      setDailyLimitInput(String(data.dailyLimit))
+      setStatusMsg(`Per-user daily limit updated to ${data.dailyLimit} messages/day.`)
+    } catch {
+      setErrorMsg('Could not reach the Hono API server.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <div className="flex items-center gap-2 text-sm font-semibold text-white">
+        <Gauge className="size-4 text-ub-orange" />
+        <span>M AI User Limiter</span>
+      </div>
+
+      {loading ? (
+        <p className="text-xs text-muted-foreground">Loading AI usage...</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
+              <div className="text-[11px] text-muted-foreground">Messages Today</div>
+              <div className="mt-1 text-lg font-semibold text-white">
+                {stats?.todayMessages ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
+              <div className="text-[11px] text-muted-foreground">Active Users Today</div>
+              <div className="mt-1 text-lg font-semibold text-white">{stats?.todayUsers ?? 0}</div>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
+              <div className="text-[11px] text-muted-foreground">Burst Cap</div>
+              <div className="mt-1 text-lg font-semibold text-white">
+                {stats?.minuteLimit ?? 6}/min
+              </div>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSave}
+            className="space-y-3 rounded-xl border border-white/10 bg-black/25 p-4 text-xs"
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-white">Daily Quota Per User</h3>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                Tracked per visitor (IP + HttpOnly cookie) and resets daily at 00:00 UTC. Admin
+                sessions are always unlimited.
+              </p>
+            </div>
+
+            {statusMsg ? (
+              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                {statusMsg}
+              </p>
+            ) : null}
+            {errorMsg ? (
+              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                {errorMsg}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-foreground/90">
+                <span>Messages / day:</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  required
+                  value={dailyLimitInput}
+                  onChange={(e) => setDailyLimitInput(e.target.value)}
+                  className="w-24 rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-xs text-white focus:border-ub-orange focus:outline-none"
+                />
+              </label>
+              <Button type="submit" size="sm" disabled={saving}>
+                <Save className="size-3.5" />
+                {saving ? 'Saving...' : 'Save Limit'}
+              </Button>
+            </div>
+          </form>
+        </>
+      )}
     </div>
   )
 }
