@@ -1,4 +1,12 @@
-import { boolean, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import {
+  boolean,
+  integer,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core'
 
 export const projects = pgTable('projects', {
   id: serial('id').primaryKey(),
@@ -68,8 +76,21 @@ export const analyticsEvents = pgTable('analytics_events', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
+export const chatUsage = pgTable(
+  'chat_usage',
+  {
+    id: serial('id').primaryKey(),
+    subjectHash: text('subject_hash').notNull(),
+    usageDate: text('usage_date').notNull(),
+    count: integer('count').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('chat_usage_subject_date_idx').on(table.subjectHash, table.usageDate)],
+)
+
 export type Project = typeof projects.$inferSelect
 export type ContactMessage = typeof contactMessages.$inferSelect
 export type ProfileInfoRow = typeof profileInfo.$inferSelect
 export type MotionPageRow = typeof motionPages.$inferSelect
 export type GuestbookEntryRow = typeof guestbookEntries.$inferSelect
+export type ChatUsageRow = typeof chatUsage.$inferSelect

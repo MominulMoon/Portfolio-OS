@@ -3,9 +3,10 @@ import type { Context, MiddlewareHandler } from 'hono'
 
 export interface RateLimitOptions {
   windowMs: number
-  max: number
+  max: number | (() => number)
   message?: string
   keyGenerator?: (c: Context) => string
+  skip?: (c: Context) => boolean | Promise<boolean>
 }
 
 interface Bucket {
@@ -43,8 +44,15 @@ export function rateLimit({
   max,
   message = 'Too many requests, please try again later.',
   keyGenerator,
+  skip,
 }: RateLimitOptions): MiddlewareHandler {
   return createMiddleware(async (c, next) => {
+    if (skip && (await skip(c))) {
+      await next()
+      return
+    }
+
+    const limit = typeof max === 'function' ? max() : max
     const path = new URL(c.req.url).pathname
     const key = `${keyGenerator ? keyGenerator(c) : clientIp(c)}:${path}`
     const now = Date.now()
@@ -55,10 +63,10 @@ export function rateLimit({
       buckets.set(key, bucket)
     }
 
-    c.header('X-RateLimit-Limit', String(max))
-    c.header('X-RateLimit-Remaining', String(Math.max(0, max - bucket.count)))
+    c.header('X-RateLimit-Limit', String(limit))
+    c.header('X-RateLimit-Remaining', String(Math.max(0, limit - bucket.count)))
 
-    if (bucket.count >= max) {
+    if (bucket.count >= limit) {
       const retryAfter = Math.max(1, Math.ceil((bucket.windowStart + windowMs - now) / 1000))
       c.header('Retry-After', String(retryAfter))
       c.header('Cache-Control', 'no-store')
