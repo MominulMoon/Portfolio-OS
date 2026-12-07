@@ -12,6 +12,7 @@ import { desktopRoute } from './routes/desktop.js'
 import { motionRoute } from './routes/motion.js'
 import { guestbookRoute } from './routes/guestbook.js'
 import { analyticsRoute } from './routes/analytics.js'
+import { githubRoute } from './routes/github.js'
 import { statsRoute } from './routes/stats.js'
 
 const app = new Hono()
@@ -45,6 +46,7 @@ const routes = app
   .route('/motion', motionRoute)
   .route('/guestbook', guestbookRoute)
   .route('/analytics', analyticsRoute)
+  .route('/github', githubRoute)
   .route('/stats', statsRoute)
 
 app.notFound((c) => c.json({ error: 'Not Found' }, 404))
