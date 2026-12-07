@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { LogOut, ShieldCheck } from 'lucide-react'
+import { FileText, LogOut, ShieldCheck } from 'lucide-react'
 import { CalendarPopover } from '@/components/ubuntu/CalendarPopover'
 import { useDesktop } from '@/state/desktop-store'
 
 export function TopBar() {
   const {
     authMode,
+    setViewMode,
     logout,
     brightness,
     setBrightness,
@@ -51,6 +52,15 @@ export function TopBar() {
           className="h-full border-b-2 border-transparent px-2.5 font-medium transition hover:border-ub-orange cursor-pointer"
         >
           Activities
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('classic')}
+          title="Switch to fast Recruiter / Classic single-page view"
+          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/8 px-2 py-0.5 text-[10px] font-medium text-white/85 transition hover:border-ub-orange/60 hover:bg-white/15 hover:text-white cursor-pointer"
+        >
+          <FileText className="size-3 text-ub-orange" />
+          Classic View
         </button>
         {authMode === 'admin' ? (
           <button

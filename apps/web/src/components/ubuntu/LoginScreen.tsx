@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, FileText, ShieldCheck } from 'lucide-react'
 import { useDesktop } from '@/state/desktop-store'
 
 export function LoginScreen() {
-  const { authMode, profile, loginAsGuest, loginAsAdmin } = useDesktop()
+  const { authMode, viewMode, setViewMode, profile, loginAsGuest, loginAsAdmin } = useDesktop()
   const [mode, setMode] = useState<'guest' | 'admin'>('guest')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -17,7 +17,7 @@ export function LoginScreen() {
     return () => window.clearInterval(timer)
   }, [])
 
-  if (authMode !== 'unauthenticated') return null
+  if (authMode !== 'unauthenticated' || viewMode === 'classic') return null
 
   const topClock = now.toLocaleString('en-US', {
     month: 'short',
@@ -104,6 +104,15 @@ export function LoginScreen() {
               >
                 <span>Log in as Guest</span>
                 <ArrowRight className="size-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('classic')}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-4 py-1.5 text-xs font-medium text-white/75 transition hover:border-white/25 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <FileText className="size-3.5 text-ub-orange" />
+                <span>Classic / Recruiter View</span>
               </button>
             </motion.div>
           ) : (

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { AllAppsOverlay } from '@/components/ubuntu/AllAppsOverlay'
 import { BootScreen } from '@/components/ubuntu/BootScreen'
+import { ClassicPortfolioView } from '@/components/ubuntu/ClassicPortfolioView'
 import { DesktopContextMenu } from '@/components/ubuntu/DesktopContextMenu'
 import { DesktopIcon } from '@/components/ubuntu/DesktopIcon'
 import { DesktopWindow } from '@/components/ubuntu/DesktopWindow'
@@ -19,9 +20,12 @@ import { getNode, HOME_PARTS, useShell } from '@/lib/vfs'
 import { useDesktop } from '@/state/desktop-store'
 
 export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>): { app?: string; tab?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { app?: string; tab?: string; view?: 'classic' | 'desktop' } => ({
     ...(typeof search.app === 'string' ? { app: search.app } : {}),
     ...(typeof search.tab === 'string' ? { tab: search.tab } : {}),
+    ...(search.view === 'classic' || search.view === 'desktop' ? { view: search.view } : {}),
   }),
   component: DesktopPage,
 })
@@ -49,11 +53,13 @@ function useIsMobile() {
 }
 
 function DesktopPage() {
-  const { app: initialApp, tab: initialTab } = Route.useSearch()
+  const { app: initialApp, tab: initialTab, view: initialView } = Route.useSearch()
   const navigate = Route.useNavigate()
   const isMobile = useIsMobile()
   const {
     authMode,
+    viewMode,
+    setViewMode,
     wallpaper,
     brightness,
     openWindows,
@@ -103,13 +109,30 @@ function DesktopPage() {
     openApp(initialApp, initialTab ? { tab: initialTab } : {})
   }, [initialApp, initialTab])
 
-  // Keep the address bar shareable: it always points at the focused window.
   useEffect(() => {
-    if (authMode === 'unauthenticated') return
+    if (initialView === 'classic' || initialView === 'desktop') {
+      setViewMode(initialView)
+    }
+  }, [initialView, setViewMode])
+
+  // Keep the address bar shareable: it always points at the focused window (or classic view).
+  useEffect(() => {
+    if (viewMode === 'classic') {
+      if (initialView !== 'classic') {
+        void navigate({ to: '/', search: { view: 'classic' }, replace: true })
+      }
+      return
+    }
+    if (authMode === 'unauthenticated') {
+      if (initialView === 'classic') {
+        void navigate({ to: '/', search: {}, replace: true })
+      }
+      return
+    }
     const target = focusedWindowId && openWindows.includes(focusedWindowId) ? focusedWindowId : ''
-    if (target === (initialApp ?? '')) return
+    if (target === (initialApp ?? '') && initialView !== 'classic') return
     void navigate({ to: '/', search: target ? { app: target } : {}, replace: true })
-  }, [focusedWindowId, openWindows, initialApp, authMode, navigate])
+  }, [focusedWindowId, openWindows, initialApp, initialView, viewMode, authMode, navigate])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -189,6 +212,15 @@ function DesktopPage() {
     setFolderName('')
     setFolderError('')
     setFolderModalOpen(false)
+  }
+
+  if (viewMode === 'classic') {
+    return (
+      <div style={{ filter: `brightness(${brightness}%)` }} className="relative h-full w-full">
+        <ClassicPortfolioView />
+        <NotificationToasts />
+      </div>
+    )
   }
 
   if (isMobile) {

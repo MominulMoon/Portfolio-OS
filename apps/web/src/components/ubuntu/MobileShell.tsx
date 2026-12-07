@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, Lock, LogOut, ShieldCheck } from 'lucide-react'
+import { ChevronLeft, FileText, Lock, LogOut, ShieldCheck } from 'lucide-react'
 import type { AppDefinition } from '@/config/apps'
 import { useDesktop } from '@/state/desktop-store'
 
@@ -13,7 +13,8 @@ interface MobileShellProps {
 const PINNED_IDS = ['about', 'moon-gpt', 'motion', 'stats']
 
 export function MobileShell({ apps, wallpaperSrc }: MobileShellProps) {
-  const { authMode, logout, openApp, closeApp, openWindows, focusedWindowId } = useDesktop()
+  const { authMode, setViewMode, logout, openApp, closeApp, openWindows, focusedWindowId } =
+    useDesktop()
   const [clock, setClock] = useState(() =>
     new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
   )
@@ -53,6 +54,14 @@ export function MobileShell({ apps, wallpaperSrc }: MobileShellProps) {
       <header className="relative z-20 flex h-9 items-center justify-between bg-black/45 px-4 text-xs font-medium backdrop-blur-xl">
         <span>{clock}</span>
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setViewMode('classic')}
+            className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] text-white/90"
+          >
+            <FileText className="size-3 text-ub-orange" />
+            Classic
+          </button>
           {authMode === 'admin' ? (
             <button
               type="button"
