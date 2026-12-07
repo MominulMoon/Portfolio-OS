@@ -40,6 +40,9 @@ const SpotifyApp = lazy(() =>
 const StatsApp = lazy(() =>
   import('@/components/apps/StatsApp').then((m) => ({ default: m.StatsApp })),
 )
+const SystemMonitorApp = lazy(() =>
+  import('@/components/apps/SystemMonitorApp').then((m) => ({ default: m.SystemMonitorApp })),
+)
 const TerminalApp = lazy(() =>
   import('@/components/apps/TerminalApp').then((m) => ({ default: m.TerminalApp })),
 )
@@ -109,6 +112,14 @@ export const APPS: AppDefinition[] = [
     favourite: true,
     desktopShortcut: true,
     component: StatsApp,
+  },
+  {
+    id: 'system-monitor',
+    title: 'System Monitor',
+    icon: '/themes/Yaru/apps/system-monitor.svg',
+    favourite: true,
+    desktopShortcut: true,
+    component: SystemMonitorApp,
   },
   {
     id: 'files',
