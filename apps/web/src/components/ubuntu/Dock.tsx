@@ -120,12 +120,22 @@ export function Dock({ apps }: DockProps) {
     openWindows,
     focusedWindowId,
     minimizedWindows,
+    hasMaximizedWindow,
     openApp,
     focusApp,
     setAllAppsOpen,
     allAppsOpen,
   } = useDesktop()
   const mouseX = useMotionValue(Infinity)
+  const [revealHovered, setRevealHovered] = useState(false)
+
+  useEffect(() => {
+    if (!hasMaximizedWindow) {
+      setRevealHovered(false)
+    }
+  }, [hasMaximizedWindow])
+
+  const isDockHidden = hasMaximizedWindow && !revealHovered && !allAppsOpen
 
   const dockApps = apps.filter(
     (app) =>
@@ -133,6 +143,7 @@ export function Dock({ apps }: DockProps) {
   )
 
   function handleAppClick(app: AppDefinition) {
+    setRevealHovered(false)
     if (app.externalUrl) {
       window.open(app.externalUrl, '_blank', 'noopener,noreferrer')
       return
@@ -147,40 +158,60 @@ export function Dock({ apps }: DockProps) {
   }
 
   return (
-    <motion.nav
-      aria-label="Application Dock"
-      initial={{ y: 80, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.1 }}
-      onMouseMove={(e) => mouseX.set(e.pageX)}
-      onMouseLeave={() => mouseX.set(Infinity)}
-      className="fixed bottom-3 left-1/2 z-40 flex h-[68px] -translate-x-1/2 items-end gap-1.5 rounded-2xl border border-white/20 bg-[#1a1a1c]/65 px-3 pb-1.5 pt-2 shadow-[0_14px_40px_rgba(0,0,0,0.55)] backdrop-blur-2xl select-none"
-    >
-      {dockApps.map((app) => {
-        const isOpen = openWindows.includes(app.id)
-        const isFocused = focusedWindowId === app.id && !minimizedWindows[app.id]
-        return (
-          <DockItem
-            key={app.id}
-            mouseX={mouseX}
-            title={app.title}
-            icon={app.icon}
-            isOpen={isOpen}
-            isFocused={isFocused}
-            onClick={() => handleAppClick(app)}
-          />
-        )
-      })}
+    <>
+      {hasMaximizedWindow ? (
+        <div
+          onMouseEnter={() => setRevealHovered(true)}
+          aria-hidden="true"
+          className="fixed bottom-0 left-1/2 z-[44] h-2.5 w-[min(720px,92vw)] -translate-x-1/2"
+        />
+      ) : null}
 
-      <div className="mx-1 mb-2.5 h-9 w-px bg-white/20" />
+      <motion.nav
+        aria-label="Application Dock"
+        initial={{ y: 80, opacity: 0 }}
+        animate={
+          isDockHidden
+            ? { y: 110, opacity: 0, pointerEvents: 'none' as const }
+            : { y: 0, opacity: 1, pointerEvents: 'auto' as const }
+        }
+        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+        onMouseEnter={() => {
+          if (hasMaximizedWindow) setRevealHovered(true)
+        }}
+        onMouseMove={(e) => mouseX.set(e.pageX)}
+        onMouseLeave={() => {
+          mouseX.set(Infinity)
+          setRevealHovered(false)
+        }}
+        className="fixed bottom-3 left-1/2 z-[45] flex h-[68px] -translate-x-1/2 items-end gap-1.5 rounded-2xl border border-white/20 bg-[#1a1a1c]/75 px-3 pb-1.5 pt-2 shadow-[0_14px_40px_rgba(0,0,0,0.55)] backdrop-blur-2xl select-none"
+      >
+        {dockApps.map((app) => {
+          const isOpen = openWindows.includes(app.id)
+          const isFocused = focusedWindowId === app.id && !minimizedWindows[app.id]
+          return (
+            <DockItem
+              key={app.id}
+              mouseX={mouseX}
+              title={app.title}
+              icon={app.icon}
+              isOpen={isOpen}
+              isFocused={isFocused}
+              onClick={() => handleAppClick(app)}
+            />
+          )
+        })}
 
-      <DockItem
-        mouseX={mouseX}
-        title="Show Applications"
-        icon="/themes/Yaru/system/view-app-grid-symbolic.svg"
-        isFocused={allAppsOpen}
-        onClick={() => setAllAppsOpen(!allAppsOpen)}
-      />
-    </motion.nav>
+        <div className="mx-1 mb-2.5 h-9 w-px bg-white/20" />
+
+        <DockItem
+          mouseX={mouseX}
+          title="Show Applications"
+          icon="/themes/Yaru/system/view-app-grid-symbolic.svg"
+          isFocused={allAppsOpen}
+          onClick={() => setAllAppsOpen(!allAppsOpen)}
+        />
+      </motion.nav>
+    </>
   )
 }

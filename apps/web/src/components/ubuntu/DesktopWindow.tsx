@@ -1,4 +1,4 @@
-import { Suspense, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Link2 } from 'lucide-react'
 import { useDesktop } from '@/state/desktop-store'
@@ -15,8 +15,15 @@ type WindowMode = 'normal' | 'maximized' | 'snap-left' | 'snap-right'
 type ResizeAxis = 'e' | 's' | 'se'
 
 export function DesktopWindow({ id, title, zIndex, initialIndex, children }: DesktopWindowProps) {
-  const { focusedWindowId, minimizedWindows, focusApp, minimizeApp, closeApp, notify } =
-    useDesktop()
+  const {
+    focusedWindowId,
+    minimizedWindows,
+    setWindowMaximized,
+    focusApp,
+    minimizeApp,
+    closeApp,
+    notify,
+  } = useDesktop()
   const [mode, setMode] = useState<WindowMode>('normal')
   const [snapPreview, setSnapPreview] = useState<'left' | 'right' | null>(null)
   const [position, setPosition] = useState(() => ({
@@ -27,6 +34,16 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
     width: Math.min(840, window.innerWidth - 48),
     height: Math.min(540, window.innerHeight - 140),
   }))
+
+  const isMaximized = mode === 'maximized'
+
+  useEffect(() => {
+    setWindowMaximized(id, isMaximized)
+  }, [id, isMaximized, setWindowMaximized])
+
+  useEffect(() => {
+    return () => setWindowMaximized(id, false)
+  }, [id, setWindowMaximized])
 
   async function copyLink() {
     const url = `${window.location.origin}/?app=${encodeURIComponent(id)}`
@@ -60,15 +77,23 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
   function handleDragStart(event: PointerEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest('button')) return
     focusApp(id)
+    let startWinX = position.x
+    let startWinY = position.y
     if (mode !== 'normal') {
+      startWinX = Math.max(
+        8,
+        Math.min(window.innerWidth - size.width - 8, event.clientX - size.width / 2),
+      )
+      startWinY = 32
+      setPosition({ x: startWinX, y: startWinY })
       setMode('normal')
     }
     event.currentTarget.setPointerCapture(event.pointerId)
     dragOrigin.current = {
       startX: event.clientX,
       startY: event.clientY,
-      winX: position.x,
-      winY: position.y,
+      winX: startWinX,
+      winY: startWinY,
     }
   }
 
@@ -125,7 +150,7 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
 
   const layoutStyle =
     mode === 'maximized'
-      ? { zIndex, left: 8, top: 34, width: 'calc(100vw - 16px)', height: 'calc(100vh - 122px)' }
+      ? { zIndex, left: 0, top: 28, width: '100vw', height: 'calc(100vh - 28px)' }
       : mode === 'snap-left'
         ? { zIndex, left: 8, top: 34, width: 'calc(50vw - 12px)', height: 'calc(100vh - 122px)' }
         : mode === 'snap-right'
@@ -160,8 +185,10 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
         exit={{ opacity: 0, scale: 0.9, y: 18 }}
         transition={{ type: 'spring', stiffness: 360, damping: 28, mass: 0.7 }}
         style={layoutStyle}
-        className={`fixed flex flex-col overflow-hidden rounded-xl border border-white/15 bg-ub-cool-grey window-shadow ${
-          isFocused ? 'ring-1 ring-white/15' : 'brightness-90'
+        className={`fixed flex flex-col overflow-hidden bg-ub-cool-grey window-shadow ${
+          isMaximized
+            ? 'rounded-none border-0'
+            : `rounded-xl border border-white/15 ${isFocused ? 'ring-1 ring-white/15' : 'brightness-90'}`
         }`}
       >
         <div
@@ -238,25 +265,29 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
           </Suspense>
         </div>
 
-        {/* Edge & corner resize handles */}
-        <div
-          onPointerDown={(e) => startResize('e', e)}
-          onPointerMove={moveResize}
-          onPointerUp={endResize}
-          className="absolute top-9 right-0 bottom-3 w-1.5 cursor-ew-resize"
-        />
-        <div
-          onPointerDown={(e) => startResize('s', e)}
-          onPointerMove={moveResize}
-          onPointerUp={endResize}
-          className="absolute right-3 bottom-0 left-0 h-1.5 cursor-ns-resize"
-        />
-        <div
-          onPointerDown={(e) => startResize('se', e)}
-          onPointerMove={moveResize}
-          onPointerUp={endResize}
-          className="absolute right-0 bottom-0 size-3.5 cursor-nwse-resize"
-        />
+        {/* Edge & corner resize handles (hidden while maximized) */}
+        {!isMaximized ? (
+          <>
+            <div
+              onPointerDown={(e) => startResize('e', e)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              className="absolute top-9 right-0 bottom-3 w-1.5 cursor-ew-resize"
+            />
+            <div
+              onPointerDown={(e) => startResize('s', e)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              className="absolute right-3 bottom-0 left-0 h-1.5 cursor-ns-resize"
+            />
+            <div
+              onPointerDown={(e) => startResize('se', e)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              className="absolute right-0 bottom-0 size-3.5 cursor-nwse-resize"
+            />
+          </>
+        ) : null}
       </motion.section>
     </>
   )

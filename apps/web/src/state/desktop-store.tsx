@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { PROFILE, type ProfileConfig } from '@/config/profile'
 import { applyColorTheme } from '@/config/themes'
 import { api } from '@/lib/api'
@@ -11,6 +11,7 @@ import {
 import { HOME_PARTS, makeDirectory, mutateShell } from '@/lib/vfs'
 
 export type AuthMode = 'unauthenticated' | 'guest' | 'admin'
+export type ViewMode = 'desktop' | 'classic'
 
 export interface IconPosition {
   x: number
@@ -46,6 +47,8 @@ export interface NotifyInput {
 interface DesktopContextValue {
   authMode: AuthMode
   adminToken: string | null
+  viewMode: ViewMode
+  setViewMode: (mode: ViewMode) => void
   loginAsGuest: () => void
   loginAsAdmin: (password: string) => Promise<{ ok: boolean; error?: string }>
   logout: () => void
@@ -78,6 +81,9 @@ interface DesktopContextValue {
   powerOn: () => void
   openWindows: string[]
   minimizedWindows: Record<string, boolean>
+  maximizedWindows: Record<string, boolean>
+  hasMaximizedWindow: boolean
+  setWindowMaximized: (id: string, maximized: boolean) => void
   focusedWindowId: string | null
   allAppsOpen: boolean
   setAllAppsOpen: (open: boolean) => void
@@ -128,6 +134,9 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const [adminToken, setAdminToken] = useState<string | null>(() =>
     sessionStorage.getItem('ub-admin-token'),
   )
+  const [viewMode, setViewModeState] = useState<ViewMode>(() =>
+    sessionStorage.getItem('ub-view-mode') === 'classic' ? 'classic' : 'desktop',
+  )
   const [profile, setProfile] = useState<ProfileConfig>(PROFILE)
   const [projectsVersion, setProjectsVersion] = useState(0)
   const [iconPositions, setIconPositions] = useState<Record<string, IconPosition>>({})
@@ -146,6 +155,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const [isShutDown, setIsShutDown] = useState(false)
   const [openWindows, setOpenWindows] = useState<string[]>(['moon-gpt'])
   const [minimizedWindows, setMinimizedWindows] = useState<Record<string, boolean>>({})
+  const [maximizedWindows, setMaximizedWindows] = useState<Record<string, boolean>>({})
   const [focusedWindowId, setFocusedWindowId] = useState<string | null>('moon-gpt')
   const [allAppsOpen, setAllAppsOpen] = useState(false)
   const [lastLaunch, setLastLaunch] = useState<AppLaunch | null>(null)
@@ -315,6 +325,22 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       .catch(() => {})
   }
 
+  const setViewMode = useCallback((mode: ViewMode) => {
+    setViewModeState(mode)
+    sessionStorage.setItem('ub-view-mode', mode)
+  }, [])
+
+  const setWindowMaximized = useCallback((id: string, maximized: boolean) => {
+    setMaximizedWindows((prev) => {
+      if (Boolean(prev[id]) === maximized) return prev
+      return { ...prev, [id]: maximized }
+    })
+  }, [])
+
+  const hasMaximizedWindow = openWindows.some(
+    (id) => Boolean(maximizedWindows[id]) && !minimizedWindows[id],
+  )
+
   function closeApp(id: string) {
     setOpenWindows((prev) => {
       const next = prev.filter((item) => item !== id)
@@ -322,6 +348,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       return next
     })
     setMinimizedWindows((prev) => ({ ...prev, [id]: false }))
+    setMaximizedWindows((prev) => ({ ...prev, [id]: false }))
   }
 
   function minimizeApp(id: string) {
@@ -404,6 +431,8 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       value={{
         authMode,
         adminToken,
+        viewMode,
+        setViewMode,
         loginAsGuest,
         loginAsAdmin,
         logout,
@@ -436,6 +465,9 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
         powerOn,
         openWindows,
         minimizedWindows,
+        maximizedWindows,
+        hasMaximizedWindow,
+        setWindowMaximized,
         focusedWindowId,
         allAppsOpen,
         setAllAppsOpen,
