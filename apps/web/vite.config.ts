@@ -17,6 +17,10 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  // Vite < 8 pre-bundles `unkernel` away from its colocated `unkernel.wasm` asset.
+  optimizeDeps: {
+    exclude: ['unkernel'],
+  },
   // Load .env from the monorepo root so frontend (VITE_*) and API settings live in one file.
   // Only VITE_-prefixed variables are exposed to the browser.
   envDir: path.resolve(__dirname, '../..'),

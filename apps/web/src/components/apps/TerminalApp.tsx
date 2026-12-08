@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Cpu, Terminal as TerminalIcon } from 'lucide-react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
 import {
   autocompleteInput,
   commitShell,
@@ -11,6 +20,10 @@ import { PROFILE } from '@/config/profile'
 import { COLOR_THEMES } from '@/config/themes'
 import { api } from '@/lib/api'
 import { useDesktop } from '@/state/desktop-store'
+
+const UnkernelTerminal = lazy(() => import('./UnkernelTerminal'))
+
+type TerminalMode = 'portfolio' | 'linux'
 
 interface TerminalLine {
   id: number
@@ -27,6 +40,7 @@ const PORTFOLIO_CMDS = [
   'guestbook',
   'theme',
   'open',
+  'linux',
   'whoami',
   'projects',
   'neofetch',
@@ -36,7 +50,7 @@ const PORTFOLIO_CMDS = [
 ]
 
 const BANNER =
-  'Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-portfolio x86_64)\nType "help" for commands, Tab to autocomplete.'
+  'Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-portfolio x86_64)\nType "help" for commands, "linux" to boot a real Linux 7.x Wasm kernel, or Tab to autocomplete.'
 
 function loadScrollback(): TerminalLine[] {
   try {
@@ -60,6 +74,7 @@ function loadScrollback(): TerminalLine[] {
 export function TerminalApp() {
   const { closeApp, openApp, setThemeId, themeId, profile, authMode, notify } = useDesktop()
   const shell = useShell()
+  const [mode, setMode] = useState<TerminalMode>('portfolio')
   const [lines, setLines] = useState<TerminalLine[]>(() => {
     const saved = loadScrollback()
     return saved.length > 0 ? saved : [{ id: 1, output: BANNER }]
@@ -104,6 +119,10 @@ export function TerminalApp() {
     }
     if (cmd === 'exit') {
       closeApp('terminal')
+      return
+    }
+    if (cmd === 'linux') {
+      setMode('linux')
       return
     }
     if (cmd === 'history') {
@@ -220,6 +239,7 @@ export function TerminalApp() {
           'Filesystem: pwd, cd, ls, cat, mkdir, touch, rm [-r | -rf], echo [> file], tree, grep, uname [-a], date',
           'Trash:      trash-list  (rm moves to Trash, rm -rf deletes forever; restore in the Trash app)',
           `Portfolio:  ask <q>, stats, guestbook, theme <id|list>, open <app>, projects, neofetch, whoami`,
+          'Kernel:     linux  (boot a real Linux 7.x kernel in WebAssembly via unkernel)',
           'Shell:      history, clear, exit  (Tab to autocomplete, Up/Down for history)',
         ].join('\n')
         break
@@ -299,29 +319,79 @@ export function TerminalApp() {
   }
 
   return (
-    <div className="flex h-full w-full flex-col bg-ub-aubergine-dark p-3 font-mono text-sm text-foreground">
-      <div className="window-scroll flex-1 space-y-2 overflow-y-auto">
-        {lines.map((line) => (
-          <div key={line.id} className="whitespace-pre-wrap break-words">
-            {line.prompt ? <div className="text-emerald-400">{line.prompt}</div> : null}
-            {line.output ? <div className="text-foreground/90">{line.output}</div> : null}
-          </div>
-        ))}
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
-          <span className="shrink-0 text-emerald-400">{promptLabel}</span>
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={busy}
-            autoFocus
-            spellCheck={false}
-            className="flex-1 bg-transparent text-foreground focus:outline-none disabled:opacity-50"
-          />
-        </form>
-        <div ref={bottomRef} />
+    <div className="flex h-full w-full flex-col bg-ub-aubergine-dark font-mono text-sm text-foreground">
+      <div className="flex items-center justify-between border-b border-white/10 bg-black/30 px-2 py-1 text-xs">
+        <div className="flex items-center gap-1" role="tablist" aria-label="Terminal mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'portfolio'}
+            onClick={() => setMode('portfolio')}
+            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition ${
+              mode === 'portfolio'
+                ? 'bg-white/15 text-white'
+                : 'text-white/65 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <TerminalIcon className="h-3.5 w-3.5" />
+            Portfolio Shell
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'linux'}
+            onClick={() => setMode('linux')}
+            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition ${
+              mode === 'linux'
+                ? 'bg-[#e95420]/90 text-white'
+                : 'text-white/65 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Cpu className="h-3.5 w-3.5" />
+            Linux 7.x (Wasm)
+          </button>
+        </div>
+        <span className="hidden text-[11px] text-white/45 sm:inline">
+          {mode === 'linux' ? 'unkernel · real Linux kernel' : 'instant VFS shell'}
+        </span>
       </div>
+
+      {mode === 'linux' ? (
+        <div className="min-h-0 flex-1">
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center text-xs text-white/70">
+                Loading Linux 7.x WebAssembly runtime...
+              </div>
+            }
+          >
+            <UnkernelTerminal />
+          </Suspense>
+        </div>
+      ) : (
+        <div className="window-scroll flex-1 space-y-2 overflow-y-auto p-3">
+          {lines.map((line) => (
+            <div key={line.id} className="whitespace-pre-wrap break-words">
+              {line.prompt ? <div className="text-emerald-400">{line.prompt}</div> : null}
+              {line.output ? <div className="text-foreground/90">{line.output}</div> : null}
+            </div>
+          ))}
+          <form onSubmit={handleSubmit} className="flex items-center gap-2">
+            <span className="shrink-0 text-emerald-400">{promptLabel}</span>
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={busy}
+              autoFocus
+              spellCheck={false}
+              className="flex-1 bg-transparent text-foreground focus:outline-none disabled:opacity-50"
+            />
+          </form>
+          <div ref={bottomRef} />
+        </div>
+      )}
     </div>
   )
 }
