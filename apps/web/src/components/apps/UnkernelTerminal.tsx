@@ -211,8 +211,9 @@ export default function UnkernelTerminal() {
         })
 
         term.writeln(
-          '\x1b[38;5;208mBooting real Linux 7.x kernel (unkernel / WebAssembly)...\x1b[0m',
+          '\x1b[38;5;208mBooting real Linux 7.x kernel (Alpine · apk · WebAssembly)...\x1b[0m',
         )
+        term.writeln('\x1b[38;5;208mOnce booted, try: apk add python3 · htop · curl\x1b[0m')
 
         const handle = await createKernel({
           distro: DISTRO_URL,
@@ -244,7 +245,7 @@ export default function UnkernelTerminal() {
 
         vm = handle
         setStatus('running')
-        setStatusText(`Linux 7.x Wasm · ${handle.memoryMiB} MiB · ${HOME_PATH} mounted`)
+        setStatusText(`Linux 7.x Wasm · Alpine · ${handle.memoryMiB} MiB · ${HOME_PATH} mounted`)
         handle.resize(Math.max(40, term.cols), Math.max(12, term.rows))
         term.focus()
 
