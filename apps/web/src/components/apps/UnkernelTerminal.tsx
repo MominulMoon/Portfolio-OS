@@ -21,8 +21,8 @@ import { useDesktop } from '@/state/desktop-store'
 
 type KernelStatus = 'booting' | 'running' | 'exited' | 'error'
 
-/** Alpine userland image served from public/; the kernel reads it lazily with range requests. */
-const DISTRO_URL = '/distros/alpine.erofs'
+/** Debian 13 userland image served from public/; the kernel reads it lazily with range requests. */
+const DISTRO_URL = '/distros/debian.erofs'
 /** Optional Wisp proxy URL for guest networking (apk, curl...). Unset keeps networking off. */
 const WISP_URL = import.meta.env.VITE_UNKERNEL_WISP as string | undefined
 
@@ -211,7 +211,10 @@ export default function UnkernelTerminal() {
         })
 
         term.writeln(
-          '\x1b[38;5;208mBooting real Linux 7.x kernel (unkernel / WebAssembly)...\x1b[0m',
+          '\x1b[38;5;208mBooting real Linux 7.x kernel (Debian 13 · apt · WebAssembly)...\x1b[0m',
+        )
+        term.writeln(
+          '\x1b[38;5;208mOnce booted, try: python3 · htop · apt update && apt install <pkg>\x1b[0m',
         )
 
         const handle = await createKernel({
@@ -244,7 +247,7 @@ export default function UnkernelTerminal() {
 
         vm = handle
         setStatus('running')
-        setStatusText(`Linux 7.x Wasm · ${handle.memoryMiB} MiB · ${HOME_PATH} mounted`)
+        setStatusText(`Linux 7.x Wasm · Debian 13 · ${handle.memoryMiB} MiB · ${HOME_PATH} mounted`)
         handle.resize(Math.max(40, term.cols), Math.max(12, term.rows))
         term.focus()
 
