@@ -6,6 +6,7 @@
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "dev:web": "pnpm --filter @portfolio/web dev",
     "dev:api": "pnpm --filter @portfolio/api dev",
+    "dev:wisp": "node tools/wisp-server.mjs",
     "build": "pnpm --filter @portfolio/api build && pnpm --filter @portfolio/web build",
     "typecheck": "pnpm --filter \"./apps/*\" typecheck",
     "lint": "biome lint .",
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@mercuryworkshop/wisp-js": "^0.5.4",
     "vitest": "5.1.2"
   }
 }
