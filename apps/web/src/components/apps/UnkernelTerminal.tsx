@@ -9,6 +9,7 @@ import {
   createKernel,
   type KernelHandle,
   MemoryFs,
+  wispBackend,
 } from 'unkernel/web'
 import { APPS } from '@/config/apps'
 import { PROFILE } from '@/config/profile'
@@ -19,6 +20,11 @@ import { getNode, getShell, HOME_PARTS, HOME_PATH } from '@/lib/vfs'
 import { useDesktop } from '@/state/desktop-store'
 
 type KernelStatus = 'booting' | 'running' | 'exited' | 'error'
+
+/** Alpine userland image served from public/; the kernel reads it lazily with range requests. */
+const DISTRO_URL = '/distros/alpine.erofs'
+/** Optional Wisp proxy URL for guest networking (apk, curl...). Unset keeps networking off. */
+const WISP_URL = import.meta.env.VITE_UNKERNEL_WISP as string | undefined
 
 export default function UnkernelTerminal() {
   const desktop = useDesktop()
@@ -209,6 +215,8 @@ export default function UnkernelTerminal() {
         )
 
         const handle = await createKernel({
+          distro: DISTRO_URL,
+          ...(WISP_URL ? { net: wispBackend(WISP_URL) } : {}),
           consoleSize: {
             cols: Math.max(40, term.cols),
             rows: Math.max(12, term.rows),
