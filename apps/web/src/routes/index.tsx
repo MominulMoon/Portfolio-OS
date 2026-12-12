@@ -214,36 +214,48 @@ function DesktopPage() {
     setFolderModalOpen(false)
   }
 
+  const brightnessOverlay =
+    brightness < 100 ? (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[9999] bg-black transition-opacity duration-150"
+        style={{ opacity: Math.max(0, Math.min(0.75, (100 - brightness) / 100)) }}
+      />
+    ) : null
+
   if (viewMode === 'classic') {
     return (
-      <div style={{ filter: `brightness(${brightness}%)` }} className="relative h-full w-full">
+      <div className="relative h-full w-full">
         <ClassicPortfolioView />
         <NotificationToasts />
+        {brightnessOverlay}
       </div>
     )
   }
 
   if (isMobile) {
     return (
-      <div style={{ filter: `brightness(${brightness}%)` }} className="relative h-full w-full">
+      <div className="relative h-full w-full">
         <MobileShell apps={APPS} wallpaperSrc={activeWallpaper.src} />
         <AnimatePresence>
           <LoginScreen />
         </AnimatePresence>
         <BootScreen />
         <NotificationToasts />
+        {brightnessOverlay}
       </div>
     )
   }
 
   return (
     <div
-      style={{ filter: `brightness(${brightness}%)` }}
       onClick={() => setContextMenu(null)}
       onContextMenu={handleContextMenu}
       // No `select-none` here on purpose: text inside app windows (emails, project
       // summaries, terminal output) must stay selectable and copyable.
-      className="relative h-full w-full overflow-hidden"
+      // `overflow-clip` (not `overflow-hidden`) prevents scrollIntoView/focus from
+      // ever scrolling the desktop frame when the Dock hides off-screen.
+      className="relative h-full w-full overflow-clip"
     >
       <div
         className="absolute inset-0 bg-cover bg-center transition-all duration-300"
@@ -377,6 +389,7 @@ function DesktopPage() {
       <BootScreen />
 
       <NotificationToasts />
+      {brightnessOverlay}
     </div>
   )
 }

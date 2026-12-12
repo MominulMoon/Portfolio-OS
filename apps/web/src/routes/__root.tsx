@@ -9,7 +9,7 @@ export const Route = createRootRoute({
 function RootLayout() {
   return (
     <DesktopProvider>
-      <div className="h-screen w-screen overflow-hidden bg-ub-grey text-foreground">
+      <div className="h-dvh w-screen overflow-clip bg-ub-grey text-foreground">
         <Outlet />
         {import.meta.env.DEV ? <TanStackRouterDevtools position="bottom-right" /> : null}
       </div>

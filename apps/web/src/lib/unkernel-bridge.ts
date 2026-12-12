@@ -99,6 +99,32 @@ export function syncMemoryFsChangeToVfs(
   })
 }
 
+/** Shell-safe single-quoted literal for POSIX sh. */
+function shQuote(value: string): string {
+  return `'${value.replace(/'/g, "'\\''")}'`
+}
+
+/**
+ * POSIX sh command to enable Alpine's community repository (idempotently),
+ * install `docker-cli`, and optionally configure `DOCKER_HOST`.
+ */
+export function buildDockerCliInstallCommand(dockerHost?: string): string {
+  const host = dockerHost?.trim()
+  const steps = [
+    `awk '/\\/main$/{print; sub(/\\/main$/, "/community"); print; next} 1' /etc/apk/repositories | awk '!seen[$0]++' > /tmp/apk-repos && mv /tmp/apk-repos /etc/apk/repositories`,
+    'apk update && apk add --no-cache docker-cli',
+  ]
+  if (host) {
+    const quoted = shQuote(host)
+    steps.push(
+      `mkdir -p /etc/profile.d && printf 'export DOCKER_HOST=%s\\n' ${quoted} > /etc/profile.d/docker.sh`,
+      `export DOCKER_HOST=${quoted}`,
+    )
+  }
+  steps.push('docker --version')
+  return steps.join(' && ')
+}
+
 /** Human-readable status string for unkernel boot stages. */
 export function formatBootProgress(progress: BootProgress): string {
   switch (progress.stage) {

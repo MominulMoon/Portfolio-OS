@@ -163,17 +163,28 @@ export function Dock({ apps }: DockProps) {
         <div
           onMouseEnter={() => setRevealHovered(true)}
           aria-hidden="true"
-          className="fixed bottom-0 left-1/2 z-[44] h-2.5 w-[min(720px,92vw)] -translate-x-1/2"
+          className="fixed bottom-0 left-1/2 z-[44] h-1.5 w-[min(720px,92vw)] -translate-x-1/2"
         />
       ) : null}
 
       <motion.nav
         aria-label="Application Dock"
+        aria-hidden={isDockHidden}
         initial={{ y: 80, opacity: 0 }}
         animate={
           isDockHidden
-            ? { y: 110, opacity: 0, pointerEvents: 'none' as const }
-            : { y: 0, opacity: 1, pointerEvents: 'auto' as const }
+            ? {
+                y: 110,
+                opacity: 0,
+                pointerEvents: 'none' as const,
+                transitionEnd: { visibility: 'hidden' as const },
+              }
+            : {
+                y: 0,
+                opacity: 1,
+                visibility: 'visible' as const,
+                pointerEvents: 'auto' as const,
+              }
         }
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
         onMouseEnter={() => {

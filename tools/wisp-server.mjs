@@ -23,7 +23,12 @@ const PORT = Number(process.env.WISP_PORT ?? 5001)
 const HOST = process.env.WISP_HOST ?? '127.0.0.1'
 
 // Alpine's mirrors (dl-cdn.alpinelinux.org) are reached on plain web ports.
-wisp.options.port_whitelist = [80, 443]
+// Add extra comma-separated ports via WISP_EXTRA_PORTS (e.g. 2376,22 for remote docker-cli).
+const extraPorts = (process.env.WISP_EXTRA_PORTS ?? '')
+  .split(',')
+  .map((p) => Number(p.trim()))
+  .filter((p) => Number.isInteger(p) && p > 0 && p <= 65535)
+wisp.options.port_whitelist = Array.from(new Set([80, 443, ...extraPorts]))
 wisp.options.stream_limit_total = 32
 
 // Comma-separated list of page origins allowed to open the WebSocket.

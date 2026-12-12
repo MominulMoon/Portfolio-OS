@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBootProgress, vfsDirToFsTree } from './unkernel-bridge'
+import { buildDockerCliInstallCommand, formatBootProgress, vfsDirToFsTree } from './unkernel-bridge'
 import type { FsDir } from './vfs'
 
 describe('vfsDirToFsTree', () => {
@@ -52,5 +52,21 @@ describe('formatBootProgress', () => {
     expect(formatBootProgress({ stage: 'start', cmdline: 'console=hvc0' })).toBe(
       'Booting Linux 7.x...',
     )
+  })
+})
+
+describe('buildDockerCliInstallCommand', () => {
+  it('enables community repo and installs docker-cli without DOCKER_HOST', () => {
+    const cmd = buildDockerCliInstallCommand()
+    expect(cmd).toContain('/etc/apk/repositories')
+    expect(cmd).toContain('apk update && apk add --no-cache docker-cli')
+    expect(cmd).toContain('docker --version')
+    expect(cmd).not.toContain('DOCKER_HOST')
+  })
+
+  it('exports and persists DOCKER_HOST when provided', () => {
+    const cmd = buildDockerCliInstallCommand('tcp://docker.example:2376')
+    expect(cmd).toContain("export DOCKER_HOST='tcp://docker.example:2376'")
+    expect(cmd).toContain('/etc/profile.d/docker.sh')
   })
 })
