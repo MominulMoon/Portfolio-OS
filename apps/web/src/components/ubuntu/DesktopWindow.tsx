@@ -150,16 +150,16 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
 
   const layoutStyle =
     mode === 'maximized'
-      ? { zIndex, left: 0, top: 28, width: '100vw', height: 'calc(100vh - 28px)' }
+      ? { zIndex, left: 0, right: 0, top: 28, bottom: 0 }
       : mode === 'snap-left'
-        ? { zIndex, left: 8, top: 34, width: 'calc(50vw - 12px)', height: 'calc(100vh - 122px)' }
+        ? { zIndex, left: 8, top: 34, width: 'calc(50vw - 12px)', height: 'calc(100dvh - 122px)' }
         : mode === 'snap-right'
           ? {
               zIndex,
               left: 'calc(50vw + 4px)',
               top: 34,
               width: 'calc(50vw - 12px)',
-              height: 'calc(100vh - 122px)',
+              height: 'calc(100dvh - 122px)',
             }
           : { zIndex, left: position.x, top: position.y, width: size.width, height: size.height }
 
@@ -253,7 +253,7 @@ export function DesktopWindow({ id, title, zIndex, initialIndex, children }: Des
           </div>
         </div>
 
-        <div className="window-scroll relative flex-1 overflow-auto bg-[#1e1e1e]">
+        <div className="window-scroll relative min-h-0 flex-1 overflow-auto bg-[#1e1e1e]">
           <Suspense
             fallback={
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">

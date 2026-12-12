@@ -50,7 +50,7 @@ export function MoonGptApp() {
   const [interactionId, setInteractionId] = useState<string | undefined>(undefined)
   const [quota, setQuota] = useState<ChatQuota | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
 
   const authHeaders =
     authMode === 'admin' && adminToken
@@ -108,7 +108,9 @@ export function MoonGptApp() {
   }
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const el = scrollContainerRef.current
+    if (!el) return
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [messages, loading])
 
   async function sendMessage(text: string) {
@@ -200,7 +202,7 @@ export function MoonGptApp() {
           : 'border-white/10 bg-white/[0.05] text-foreground/80'
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#16161a] text-foreground">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-[#16161a] text-foreground">
       <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-black/25 px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <img src="/themes/Yaru/apps/moon-gpt.svg" alt="M" className="size-7 rounded-lg" />
@@ -249,7 +251,7 @@ export function MoonGptApp() {
         </div>
       </div>
 
-      <div className="window-scroll flex-1 overflow-y-auto p-4">
+      <div ref={scrollContainerRef} className="window-scroll min-h-0 flex-1 overflow-y-auto p-4">
         {messages.length === 0 ? (
           <div className="mx-auto flex h-full max-w-lg flex-col items-center justify-center text-center">
             <img
@@ -318,8 +320,6 @@ export function MoonGptApp() {
                 {error}
               </p>
             ) : null}
-
-            <div ref={bottomRef} />
           </div>
         )}
       </div>
